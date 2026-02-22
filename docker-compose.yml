@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+  # web:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   # Overriding the default production command to run the dev watchers
+  #   command: ./bin/dev
+  #   volumes:
+  #     - .:/rails
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     - DATABASE_URL=postgres://postgres:password@db:5432/trading_paltform_development
+  #   depends_on:
+  #     - db
+volumes:
+  postgres_data:

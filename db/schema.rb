@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_23_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_23_000005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -54,17 +54,57 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_23_000001) do
 
   create_table "strategies", force: :cascade do |t|
     t.boolean "active", default: false, null: false
+    t.bigint "broker_account_id"
     t.datetime "created_at", null: false
     t.text "description"
     t.jsonb "entry_conditions", default: {}, null: false
     t.jsonb "exit_conditions", default: {}, null: false
     t.string "name", null: false
+    t.string "product_type", default: "intraday", null: false
     t.jsonb "risk_params", default: {}, null: false
     t.string "strategy_type", default: "manual", null: false
     t.datetime "updated_at", null: false
     t.index ["active"], name: "index_strategies_on_active"
+    t.index ["broker_account_id"], name: "index_strategies_on_broker_account_id"
     t.index ["name"], name: "index_strategies_on_name"
     t.index ["strategy_type"], name: "index_strategies_on_strategy_type"
+  end
+
+  create_table "strategy_legs", force: :cascade do |t|
+    t.string "action", default: "buy", null: false
+    t.datetime "created_at", null: false
+    t.string "expiry_type"
+    t.string "index_name"
+    t.bigint "instrument_id"
+    t.integer "leg_order", default: 0, null: false
+    t.string "option_type"
+    t.string "order_type", default: "MARKET", null: false
+    t.decimal "price", precision: 10, scale: 2
+    t.string "product_type", default: "MIS", null: false
+    t.integer "quantity", default: 1, null: false
+    t.string "segment"
+    t.bigint "strategy_id", null: false
+    t.string "strike_criteria"
+    t.decimal "trigger_price", precision: 10, scale: 2
+    t.datetime "updated_at", null: false
+    t.index ["instrument_id"], name: "index_strategy_legs_on_instrument_id"
+    t.index ["strategy_id"], name: "index_strategy_legs_on_strategy_id"
+  end
+
+  create_table "strategy_trades", force: :cascade do |t|
+    t.bigint "broker_account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "entered_at"
+    t.jsonb "entry_orders", default: {}, null: false
+    t.jsonb "exit_orders", default: {}, null: false
+    t.datetime "exited_at"
+    t.decimal "pnl", precision: 10, scale: 2
+    t.string "status", default: "open", null: false
+    t.bigint "strategy_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["broker_account_id"], name: "index_strategy_trades_on_broker_account_id"
+    t.index ["strategy_id", "status"], name: "index_strategy_trades_on_strategy_id_and_status"
+    t.index ["strategy_id"], name: "index_strategy_trades_on_strategy_id"
   end
 
   create_table "watchlist_items", force: :cascade do |t|
@@ -88,6 +128,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_23_000001) do
     t.index ["position"], name: "index_watchlists_on_position"
   end
 
+  add_foreign_key "strategies", "broker_accounts"
+  add_foreign_key "strategy_legs", "instruments"
+  add_foreign_key "strategy_legs", "strategies"
+  add_foreign_key "strategy_trades", "broker_accounts"
+  add_foreign_key "strategy_trades", "strategies"
   add_foreign_key "watchlist_items", "instruments"
   add_foreign_key "watchlist_items", "watchlists"
 end

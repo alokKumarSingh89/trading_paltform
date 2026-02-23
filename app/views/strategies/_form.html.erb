@@ -1,7 +1,10 @@
-<%= form_with model: strategy, class: "space-y-6" do |f| %>
+<%= form_with model: strategy, class: "pb-28", data: { controller: "strategy-builder" } do |f| %>
+  <%# Validation errors %>
   <% if strategy.errors.any? %>
-    <div class="bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-      <p class="text-sm font-medium text-red-800 mb-1"><%= pluralize(strategy.errors.count, "error") %> prevented this strategy from being saved:</p>
+    <div class="mb-6 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+      <p class="text-sm font-medium text-red-800 mb-1">
+        <%= pluralize(strategy.errors.count, "error") %> prevented this strategy from being saved:
+      </p>
       <ul class="list-disc list-inside text-sm text-red-700 space-y-0.5">
         <% strategy.errors.full_messages.each do |msg| %>
           <li><%= msg %></li>
@@ -10,86 +13,267 @@
     </div>
   <% end %>
 
-  <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-6 space-y-5">
-    <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wider">Strategy Details</h2>
+  <%# Hidden fields submitted with the form %>
+  <%= f.hidden_field :strategy_type, value: strategy.strategy_type.presence || "manual" %>
 
-    <div>
-      <%= f.label :name, class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-      <%= f.text_field :name, required: true,
-          class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none",
-          placeholder: "e.g. NIFTY Breakout" %>
+  <%# productInput — updated by Intraday/Positional toggle AND submitted as strategy[product_type] %>
+  <input type="hidden"
+         name="strategy[product_type]"
+         value="<%= strategy.product_type.presence || 'intraday' %>"
+         data-strategy-builder-target="productInput">
+
+  <%# Builder state inputs — read-only by Stimulus, not submitted %>
+  <input type="hidden"
+         value="<%= strategy.strategy_legs.first&.segment.presence || 'options' %>"
+         data-strategy-builder-target="segmentInput">
+  <input type="hidden"
+         value="<%= strategy.strategy_legs.first&.option_type.presence || 'call' %>"
+         data-strategy-builder-target="optionTypeInput">
+  <input type="hidden"
+         value="<%= strategy.strategy_legs.first&.action.presence || 'sell' %>"
+         data-strategy-builder-target="actionInput">
+
+  <%# ── Position Builder Panel ── %>
+  <div class="bg-gray-50 border border-gray-200 rounded-2xl p-6 mb-4">
+    <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-5">Position Builder</h2>
+
+    <%# Row 1: Index, Segment, Option Type, Action %>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
+
+      <%# Index dropdown %>
+      <div>
+        <label class="block text-xs font-medium text-gray-500 mb-2">Index</label>
+        <select data-strategy-builder-target="indexSelect"
+                class="block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none">
+          <% StrategyLeg::INDICES.each do |idx| %>
+            <option value="<%= idx %>"><%= idx %></option>
+          <% end %>
+        </select>
+      </div>
+
+      <%# Segment Toggle %>
+      <div>
+        <label class="block text-xs font-medium text-gray-500 mb-2">Segment</label>
+        <div class="flex rounded-lg bg-white border border-gray-200 p-0.5 gap-0.5">
+          <button type="button"
+                  data-field="segment" data-value="futures"
+                  data-action="strategy-builder#setField"
+                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
+            Futures
+          </button>
+          <button type="button"
+                  data-field="segment" data-value="options"
+                  data-action="strategy-builder#setField"
+                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
+            Options
+          </button>
+        </div>
+      </div>
+
+      <%# Option Type Toggle — hidden when Futures %>
+      <div data-strategy-builder-target="optionOnlyField">
+        <label class="block text-xs font-medium text-gray-500 mb-2">Option Type</label>
+        <div class="flex rounded-lg bg-white border border-gray-200 p-0.5 gap-0.5">
+          <button type="button"
+                  data-field="option-type" data-value="call"
+                  data-action="strategy-builder#setField"
+                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
+            Call
+          </button>
+          <button type="button"
+                  data-field="option-type" data-value="put"
+                  data-action="strategy-builder#setField"
+                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
+            Put
+          </button>
+        </div>
+      </div>
+
+      <%# Action Toggle %>
+      <div>
+        <label class="block text-xs font-medium text-gray-500 mb-2">Action</label>
+        <div class="flex rounded-lg bg-white border border-gray-200 p-0.5 gap-0.5">
+          <button type="button"
+                  data-field="action" data-value="buy"
+                  data-action="strategy-builder#setField"
+                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
+            Buy
+          </button>
+          <button type="button"
+                  data-field="action" data-value="sell"
+                  data-action="strategy-builder#setField"
+                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
+            Sell
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div>
-      <%= f.label :strategy_type, "Type", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-      <%= f.select :strategy_type,
-          [["Manual", "manual"], ["Algo", "algo"], ["Paper", "paper"]],
-          {},
-          class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none" %>
-    </div>
+    <%# Row 2: Strike, Lots, Expiry, Add Position button %>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
 
-    <div>
-      <%= f.label :description, class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-      <%= f.text_area :description, rows: 3,
-          class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none",
-          placeholder: "Describe the strategy logic, triggers, and goals (optional)" %>
+      <%# Strike dropdown — options only %>
+      <div data-strategy-builder-target="optionOnlyField">
+        <label class="block text-xs font-medium text-gray-500 mb-2">Strike</label>
+        <select data-strategy-builder-target="strikeSelect"
+                class="block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none">
+          <% StrategyLeg::STRIKE_CRITERIA.each do |sc| %>
+            <option value="<%= sc %>"><%= sc %></option>
+          <% end %>
+        </select>
+      </div>
+
+      <%# Total Lots %>
+      <div>
+        <label class="block text-xs font-medium text-gray-500 mb-2">Total Lots</label>
+        <input type="number" min="1" value="1"
+               data-strategy-builder-target="lotsInput"
+               class="block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none">
+      </div>
+
+      <%# Expiry — options only %>
+      <div data-strategy-builder-target="optionOnlyField">
+        <label class="block text-xs font-medium text-gray-500 mb-2">Expiry</label>
+        <select data-strategy-builder-target="expirySelect"
+                class="block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none">
+          <% StrategyLeg::EXPIRY_TYPES.each do |et| %>
+            <option value="<%= et %>"><%= et.capitalize %></option>
+          <% end %>
+        </select>
+      </div>
+
+      <%# Add Position button %>
+      <div class="flex items-end">
+        <button type="button"
+                data-action="strategy-builder#addPosition"
+                class="w-full inline-flex items-center justify-center gap-1.5 bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          Add Position
+        </button>
+      </div>
     </div>
   </div>
 
-  <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-6 space-y-5">
-    <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wider">Risk Parameters</h2>
+  <%# ── Legs List ── %>
+  <div data-strategy-builder-target="legsList" class="mb-4 min-h-[3rem]">
 
-    <div class="grid grid-cols-2 gap-5">
-      <div>
-        <%= f.label :quantity, "Quantity", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-        <%= f.number_field "risk_params[quantity]",
-            value: strategy.risk_params&.dig("quantity"),
-            min: 1,
-            class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none",
-            placeholder: "e.g. 50" %>
+    <%# Empty hint (shown when no legs, hidden after first add) %>
+    <p data-strategy-builder-target="emptyHint"
+       class="<%= strategy.strategy_legs.empty? ? '' : 'hidden' %> text-center text-sm text-gray-400 py-8 border-2 border-dashed border-gray-200 rounded-xl">
+      No positions yet — configure one above and click <strong>Add Position</strong>.
+    </p>
+
+    <%# Pre-render existing persisted legs (for edit form) %>
+    <% strategy.strategy_legs.each_with_index do |leg, i| %>
+      <%# Hidden inputs container — Stimulus finds this by data-leg-inputs to mark _destroy %>
+      <div data-leg-inputs="<%= leg.id %>" hidden>
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][id]"              value="<%= leg.id %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][index_name]"      value="<%= leg.index_name %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][segment]"         value="<%= leg.segment %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][option_type]"     value="<%= leg.option_type %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][action]"          value="<%= leg.action %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][strike_criteria]" value="<%= leg.strike_criteria %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][quantity]"        value="<%= leg.quantity %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][expiry_type]"     value="<%= leg.expiry_type %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][leg_order]"       value="<%= leg.leg_order %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][order_type]"      value="<%= leg.order_type.presence || 'MARKET' %>">
+        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][_destroy]"        value="0">
       </div>
 
-      <div>
-        <%= f.label :order_type, "Order Type", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-        <%= f.select "risk_params[order_type]",
-            [["— Select —", ""], ["Market", "MARKET"], ["Limit", "LIMIT"], ["Stop-Loss", "SL"], ["Stop-Loss Market", "SL-M"]],
-            { selected: strategy.risk_params&.dig("order_type") },
-            class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none" %>
+      <%# Visual leg card %>
+      <%
+        is_options   = leg.segment == "options"
+        action_css   = leg.action == "buy" ?
+          "bg-emerald-50 text-emerald-700 border-emerald-200" :
+          "bg-red-50 text-red-700 border-red-200"
+        opt_type_css = leg.option_type == "put" ?
+          "bg-orange-50 text-orange-700 border-orange-200" :
+          "bg-sky-50 text-sky-700 border-sky-200"
+      %>
+      <div data-leg-card data-leg-idx="<%= leg.id %>"
+           class="flex items-center gap-3 bg-white border border-gray-200 rounded-xl px-5 py-3 mb-2 hover:shadow-sm transition-shadow">
+        <span data-leg-label
+              class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-500 text-white text-xs font-bold shrink-0">
+          L<%= i + 1 %>
+        </span>
+        <span class="text-xs text-gray-500 shrink-0">
+          Lots: <strong class="text-gray-900"><%= leg.quantity %></strong>
+        </span>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border <%= action_css %>">
+          <%= leg.action.upcase %>
+        </span>
+        <% if is_options %>
+          <span class="text-sm font-semibold text-gray-700 shrink-0"><%= leg.strike_criteria.presence || "ATM" %></span>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border <%= opt_type_css %>">
+            <%= (leg.option_type || "call").upcase %>
+          </span>
+        <% else %>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200">FUT</span>
+        <% end %>
+        <span class="text-xs text-gray-300">·</span>
+        <span class="text-xs font-semibold text-gray-600 shrink-0"><%= leg.index_name %></span>
+        <span class="text-xs text-gray-300">·</span>
+        <span class="text-xs text-gray-400 shrink-0 capitalize"><%= leg.expiry_type %></span>
+        <button type="button"
+                data-action="strategy-builder#removeLeg"
+                class="ml-auto p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+          </svg>
+        </button>
       </div>
-
-      <div>
-        <%= f.label :product_type, "Product Type", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-        <%= f.select "risk_params[product_type]",
-            [["— Select —", ""], ["MIS (Intraday)", "MIS"], ["CNC (Delivery)", "CNC"], ["NRML (Carry-Forward)", "NRML"]],
-            { selected: strategy.risk_params&.dig("product_type") },
-            class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none" %>
-      </div>
-
-      <div>
-        <%= f.label :max_position_size, "Max Position Size", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-        <%= f.number_field "risk_params[max_position_size]",
-            value: strategy.risk_params&.dig("max_position_size"),
-            min: 0,
-            class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none",
-            placeholder: "Optional — e.g. 500" %>
-      </div>
-
-      <div class="col-span-2">
-        <%= f.label :max_daily_loss, "Max Daily Loss (₹)", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-        <%= f.number_field "risk_params[max_daily_loss]",
-            value: strategy.risk_params&.dig("max_daily_loss"),
-            min: 0,
-            class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none",
-            placeholder: "Optional — e.g. 5000" %>
-      </div>
-    </div>
+    <% end %>
   </div>
 
-  <div class="flex items-center gap-3">
-    <%= f.submit strategy.persisted? ? "Update Strategy" : "Create Strategy",
-        class: "px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer" %>
-    <%= link_to "Cancel",
-        strategy.persisted? ? strategy_path(strategy) : strategies_path,
-        class: "px-5 py-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors" %>
+  <%# ── Sticky Bottom Bar ── %>
+  <div class="fixed bottom-0 left-64 right-0 bg-white border-t border-gray-200 shadow-lg px-8 py-4 z-40">
+    <div class="flex items-center gap-4">
+
+      <%# Product Type Toggle %>
+      <div class="flex-shrink-0">
+        <div class="flex rounded-lg bg-gray-100 p-0.5 gap-0.5">
+          <button type="button"
+                  data-field="product" data-value="intraday"
+                  data-action="strategy-builder#setField"
+                  class="text-xs font-semibold py-1.5 px-3 rounded-md transition-colors bg-white text-gray-600">
+            Intraday
+          </button>
+          <button type="button"
+                  data-field="product" data-value="positional"
+                  data-action="strategy-builder#setField"
+                  class="text-xs font-semibold py-1.5 px-3 rounded-md transition-colors bg-white text-gray-600">
+            Positional
+          </button>
+        </div>
+      </div>
+
+      <%# Strategy Name %>
+      <div class="flex-1 min-w-0">
+        <%= f.text_field :name,
+            placeholder: "Strategy Name",
+            required: true,
+            class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none" %>
+      </div>
+
+      <%# Broker %>
+      <div class="flex-shrink-0 w-44">
+        <%= f.select :broker_account_id,
+            @broker_accounts.map { |b| [b.name, b.id] },
+            { include_blank: "— No broker —" },
+            class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none" %>
+      </div>
+
+      <%# Submit %>
+      <%= f.submit strategy.persisted? ? "Update Strategy" : "Add Strategy",
+          class: "flex-shrink-0 px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold rounded-lg transition-colors cursor-pointer" %>
+
+      <%# Cancel %>
+      <%= link_to strategy.persisted? ? strategy_path(strategy) : strategies_path,
+          class: "flex-shrink-0 px-4 py-2 bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors" do %>
+        Cancel
+      <% end %>
+    </div>
   </div>
 <% end %>

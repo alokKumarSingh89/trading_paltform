@@ -9,3 +9,6 @@ application.register("hello", HelloController)
 
 import LiveQuoteController from "./live_quote_controller"
 application.register("live-quote", LiveQuoteController)
+
+import StrategyBuilderController from "./strategy_builder_controller"
+application.register("strategy-builder", StrategyBuilderController)

@@ -4,14 +4,18 @@
              when "paper"  then "bg-amber-50 text-amber-700 border-amber-100"
              else               "bg-blue-50 text-blue-700 border-blue-100"
              end
+  leg_count = strategy.strategy_legs.size
 %>
 <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-5 flex items-start justify-between hover:shadow-md transition-shadow">
   <div class="flex-1 min-w-0 pr-4">
-    <div class="flex items-center gap-2.5 mb-1.5">
+    <div class="flex items-center gap-2.5 mb-1.5 flex-wrap">
       <%= link_to strategy.name, strategy_path(strategy),
           class: "text-base font-semibold text-gray-900 hover:text-indigo-600 transition-colors truncate" %>
-      <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border <%= type_css %> flex-shrink-0">
+      <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border flex-shrink-0 <%= type_css %>">
         <%= strategy.strategy_type.capitalize %>
+      </span>
+      <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-500 flex-shrink-0">
+        <%= pluralize(leg_count, "leg") %>
       </span>
       <% if strategy.active? %>
         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100 flex-shrink-0">
@@ -24,16 +28,25 @@
         </span>
       <% end %>
     </div>
-    <% if strategy.description.present? %>
-      <p class="text-sm text-gray-500 line-clamp-2"><%= strategy.description %></p>
-    <% end %>
+    <div class="flex items-center gap-3 text-xs text-gray-500">
+      <% if strategy.broker_account %>
+        <span class="flex items-center gap-1">
+          <%= icon_svg("building-library", size: "w-3 h-3") %>
+          <%= strategy.broker_account.name %>
+        </span>
+      <% else %>
+        <span class="text-gray-400 italic">No broker</span>
+      <% end %>
+      <% if strategy.description.present? %>
+        <span class="truncate max-w-xs"><%= strategy.description.truncate(60) %></span>
+      <% end %>
+    </div>
   </div>
 
   <div class="flex items-center gap-2 flex-shrink-0">
     <%= button_to toggle_active_strategy_path(strategy),
         method: :patch,
-        class: "inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors #{strategy.active? ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'}",
-        title: strategy.active? ? "Deactivate" : "Activate" do %>
+        class: "inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors #{strategy.active? ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'}" do %>
       <%= strategy.active? ? "Deactivate" : "Activate" %>
     <% end %>
     <%= link_to edit_strategy_path(strategy),

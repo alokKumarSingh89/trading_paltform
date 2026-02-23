@@ -20,6 +20,9 @@ Rails.application.routes.draw do
 
   resources :strategies do
     member { patch :toggle_active }
+    resources :strategy_trades, only: [ :create ] do
+      member { patch :exit }
+    end
   end
 
   # Health check

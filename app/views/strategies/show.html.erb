@@ -13,8 +13,8 @@
   <span class="text-gray-700 font-medium truncate max-w-xs"><%= @strategy.name %></span>
 <% end %>
 
-<div class="max-w-3xl space-y-6">
-  <%# Back + actions bar %>
+<div class="max-w-4xl space-y-6">
+  <%# Back + action bar %>
   <div class="flex items-center justify-between">
     <%= link_to strategies_path, class: "inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors" do %>
       <%= icon_svg("arrow-left", size: "w-4 h-4") %>
@@ -66,53 +66,177 @@
       <% end %>
     </div>
 
-    <% if @strategy.description.present? %>
-      <div class="pt-4 border-t border-gray-100">
-        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Description</p>
-        <p class="text-sm text-gray-700 whitespace-pre-wrap"><%= @strategy.description %></p>
+    <div class="grid grid-cols-2 gap-6 pt-4 border-t border-gray-100">
+      <div>
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Broker</p>
+        <% if @strategy.broker_account %>
+          <div class="flex items-center gap-2">
+            <%= broker_avatar(@strategy.broker_account.broker_type) %>
+            <div>
+              <p class="text-sm font-medium text-gray-900"><%= @strategy.broker_account.name %></p>
+              <p class="text-xs text-gray-400"><%= @strategy.broker_account.broker_type.humanize %></p>
+            </div>
+          </div>
+        <% else %>
+          <p class="text-sm text-gray-400 italic">No broker assigned</p>
+        <% end %>
+      </div>
+      <% if @strategy.description.present? %>
+        <div>
+          <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Description</p>
+          <p class="text-sm text-gray-700 whitespace-pre-wrap"><%= @strategy.description %></p>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <%# Legs table %>
+  <div class="bg-white border border-gray-200 shadow-sm rounded-xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider">
+        Strategy Legs
+        <span class="ml-2 px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded text-xs font-normal normal-case">
+          <%= @strategy.strategy_legs.size %>
+        </span>
+      </h3>
+      <%= link_to edit_strategy_path(@strategy),
+          class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" do %>
+        Edit legs
+      <% end %>
+    </div>
+
+    <% if @strategy.strategy_legs.any? %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[600px]">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-100">
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Position</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Lots</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Order Type</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            <% @strategy.strategy_legs.each_with_index do |leg, i| %>
+              <tr class="hover:bg-gray-50/50">
+                <td class="px-4 py-3 text-xs text-gray-400"><%= i + 1 %></td>
+                <td class="px-4 py-3">
+                  <span class="text-sm font-medium text-gray-900"><%= leg.label %></span>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold <%= leg.action == 'buy' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-red-50 text-red-700 border border-red-100' %>">
+                    <%= leg.action.upcase %>
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-sm font-mono text-gray-900"><%= leg.quantity %></td>
+                <td class="px-4 py-3 text-sm text-gray-700"><%= leg.order_type.presence || "MARKET" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="px-6 py-8 text-center">
+        <p class="text-sm text-gray-400 mb-3">No legs configured.</p>
+        <%= link_to "Add Legs", edit_strategy_path(@strategy),
+            class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
       </div>
     <% end %>
   </div>
 
-  <%# Risk params card %>
-  <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-6">
-    <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-4">Risk Parameters</h3>
-    <% rp = @strategy.risk_params %>
-    <% if rp.blank? || rp.values.all?(&:blank?) %>
-      <p class="text-sm text-gray-400">No risk parameters configured.</p>
-    <% else %>
-      <dl class="grid grid-cols-2 gap-x-8 gap-y-4">
-        <% if rp["quantity"].present? %>
-          <div>
-            <dt class="text-xs text-gray-500 mb-0.5">Quantity</dt>
-            <dd class="text-sm font-semibold text-gray-900"><%= rp["quantity"] %></dd>
-          </div>
+  <%# Active Trade / Enter button %>
+  <% if @open_trade %>
+    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-5 flex items-center justify-between">
+      <div>
+        <p class="text-sm font-semibold text-emerald-800 flex items-center gap-1.5">
+          <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+          Trade Active
+        </p>
+        <p class="text-xs text-emerald-600 mt-0.5">
+          Entered <%= @open_trade.entered_at.strftime("%d %b %Y at %H:%M") %> via <%= @open_trade.broker_account.name %>
+        </p>
+        <% unless @open_trade.entry_orders.empty? %>
+          <p class="text-xs text-emerald-500 mt-1">
+            Order IDs: <%= @open_trade.entry_orders.values.join(", ") %>
+          </p>
         <% end %>
-        <% if rp["order_type"].present? %>
-          <div>
-            <dt class="text-xs text-gray-500 mb-0.5">Order Type</dt>
-            <dd class="text-sm font-semibold text-gray-900"><%= rp["order_type"] %></dd>
-          </div>
-        <% end %>
-        <% if rp["product_type"].present? %>
-          <div>
-            <dt class="text-xs text-gray-500 mb-0.5">Product Type</dt>
-            <dd class="text-sm font-semibold text-gray-900"><%= rp["product_type"] %></dd>
-          </div>
-        <% end %>
-        <% if rp["max_position_size"].present? %>
-          <div>
-            <dt class="text-xs text-gray-500 mb-0.5">Max Position Size</dt>
-            <dd class="text-sm font-semibold text-gray-900"><%= rp["max_position_size"] %></dd>
-          </div>
-        <% end %>
-        <% if rp["max_daily_loss"].present? %>
-          <div>
-            <dt class="text-xs text-gray-500 mb-0.5">Max Daily Loss</dt>
-            <dd class="text-sm font-semibold text-gray-900">₹<%= rp["max_daily_loss"] %></dd>
-          </div>
-        <% end %>
-      </dl>
-    <% end %>
-  </div>
+      </div>
+      <%= button_to exit_strategy_strategy_trade_path(@strategy, @open_trade),
+          method: :patch,
+          class: "inline-flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-colors",
+          data: { turbo_confirm: "Exit all positions for this strategy?" } do %>
+        <%= icon_svg("x-mark", size: "w-4 h-4") %>
+        Exit Strategy
+      <% end %>
+    </div>
+  <% elsif @strategy.broker_account && @strategy.strategy_legs.any? %>
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-5 flex items-center justify-between">
+      <div>
+        <p class="text-sm font-semibold text-gray-800">Ready to Execute</p>
+        <p class="text-xs text-gray-500 mt-0.5">
+          <%= @strategy.strategy_legs.size %> leg(s) · via <%= @strategy.broker_account.name %>
+        </p>
+      </div>
+      <%= button_to strategy_strategy_trades_path(@strategy),
+          method: :post,
+          class: "inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors",
+          data: { turbo_confirm: "Enter strategy? This will place #{@strategy.strategy_legs.size} live order(s)." } do %>
+        <%= icon_svg("bolt", size: "w-4 h-4") %>
+        Enter Strategy
+      <% end %>
+    </div>
+  <% elsif !@strategy.broker_account %>
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-700">
+      Assign a broker to this strategy to enable live execution.
+      <%= link_to "Edit strategy", edit_strategy_path(@strategy), class: "font-medium underline hover:no-underline ml-1" %>
+    </div>
+  <% end %>
+
+  <%# Trade history %>
+  <% if @trade_history.any? %>
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100">
+        <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider">Trade History</h3>
+      </div>
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-100">
+            <th class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Entered</th>
+            <th class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Exited</th>
+            <th class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Broker</th>
+            <th class="px-4 py-2.5 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+            <th class="px-4 py-2.5 text-right text-xs font-medium text-gray-500 uppercase">P&L</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          <% @trade_history.each do |trade| %>
+            <tr class="hover:bg-gray-50/50">
+              <td class="px-4 py-3 text-xs text-gray-700">
+                <%= trade.entered_at&.strftime("%d %b %Y %H:%M") || "—" %>
+              </td>
+              <td class="px-4 py-3 text-xs text-gray-700">
+                <%= trade.exited_at&.strftime("%d %b %Y %H:%M") || "—" %>
+              </td>
+              <td class="px-4 py-3 text-xs text-gray-500"><%= trade.broker_account.name %></td>
+              <td class="px-4 py-3">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+                  <%= trade.status.capitalize %>
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right font-mono text-sm">
+                <% if trade.pnl %>
+                  <span class="<%= trade.pnl >= 0 ? 'text-emerald-600' : 'text-red-600' %>">
+                    <%= trade.pnl >= 0 ? "+" : "" %>₹<%= number_with_precision(trade.pnl, precision: 2) %>
+                  </span>
+                <% else %>
+                  <span class="text-gray-400">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
 </div>

@@ -1,0 +1,86 @@
+<% content_for :page_title, @instrument.full_symbol %>
+
+<% content_for :breadcrumbs do %>
+  <%= link_to "Instruments", instruments_path, class: "hover:text-gray-700" %>
+  <%= icon_svg("chevron-right", size: "w-3 h-3") %>
+  <span class="text-gray-700 font-mono"><%= @instrument.full_symbol %></span>
+<% end %>
+
+<div class="max-w-3xl">
+  <div class="flex items-center gap-3 mb-6">
+    <%= link_to instruments_path, class: "text-gray-400 hover:text-gray-600 transition-colors" do %>
+      <%= icon_svg("arrow-left") %>
+    <% end %>
+    <p class="text-sm text-gray-500"><%= @instrument.name %></p>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4 mb-6">
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-5">
+      <dl class="space-y-3">
+        <div>
+          <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Symbol</dt>
+          <dd class="text-gray-900 font-mono"><%= @instrument.symbol %></dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Exchange</dt>
+          <dd class="text-gray-900"><%= @instrument.exchange %></dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Type</dt>
+          <dd class="text-gray-900 capitalize"><%= @instrument.instrument_type %></dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Segment</dt>
+          <dd class="text-gray-900"><%= @instrument.segment || "—" %></dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-5">
+      <dl class="space-y-3">
+        <% if @instrument.lot_size.present? %>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Lot Size</dt>
+            <dd class="text-gray-900"><%= @instrument.lot_size.to_i %></dd>
+          </div>
+        <% end %>
+        <% if @instrument.tick_size.present? %>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Tick Size</dt>
+            <dd class="text-gray-900"><%= @instrument.tick_size %></dd>
+          </div>
+        <% end %>
+        <% if @instrument.expiry_date.present? %>
+          <div>
+            <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Expiry</dt>
+            <dd class="text-gray-900"><%= @instrument.expiry_date.strftime("%d %b %Y") %></dd>
+          </div>
+        <% end %>
+        <div>
+          <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Status</dt>
+          <dd class="<%= @instrument.active? ? 'text-emerald-600 font-medium' : 'text-gray-400' %>">
+            <%= @instrument.active? ? "Active" : "Inactive" %>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+
+  <%# Add to watchlist %>
+  <% if @watchlists.any? %>
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-5">
+      <h2 class="text-sm font-medium text-gray-700 mb-4">Add to Watchlist</h2>
+      <div class="flex gap-3 flex-wrap">
+        <% @watchlists.each do |watchlist| %>
+          <%= button_to watchlist_watchlist_items_path(watchlist),
+              method: :post,
+              params: { watchlist_item: { instrument_id: @instrument.id } },
+              class: "inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white border border-gray-200 text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 rounded-lg transition-colors" do %>
+            <%= icon_svg("plus-circle", size: "w-4 h-4") %>
+            <%= watchlist.name %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

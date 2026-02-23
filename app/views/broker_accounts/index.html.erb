@@ -1,0 +1,31 @@
+<% content_for :page_title, "Broker Accounts" %>
+
+<% content_for :header_actions do %>
+  <%= link_to new_broker_account_path,
+      class: "inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" do %>
+    <%= icon_svg("plus-circle", size: "w-4 h-4") %>
+    Add Broker Account
+  <% end %>
+<% end %>
+
+<div class="max-w-5xl">
+  <p class="text-sm text-gray-500 mb-6">Connect your trading accounts to enable live data and order placement</p>
+
+  <% if @broker_accounts.empty? %>
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-12 text-center">
+      <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+        <%= icon_svg("building-library", css: "text-gray-400") %>
+      </div>
+      <h3 class="text-base font-medium text-gray-900 mb-1">No broker accounts yet</h3>
+      <p class="text-gray-500 text-sm mb-6">Add your first broker account to start trading</p>
+      <%= link_to "Add Broker Account", new_broker_account_path,
+          class: "inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" %>
+    </div>
+  <% else %>
+    <div class="grid gap-3">
+      <% @broker_accounts.each do |account| %>
+        <%= render "broker_account", broker_account: account %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

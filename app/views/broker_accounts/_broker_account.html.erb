@@ -1,0 +1,46 @@
+<div class="bg-white border border-gray-200 shadow-sm rounded-xl p-5 flex items-center justify-between hover:shadow-md transition-shadow">
+  <div class="flex items-center gap-4 min-w-0">
+    <%= broker_avatar(broker_account.broker_type) %>
+    <div class="min-w-0">
+      <div class="font-medium text-gray-900"><%= broker_account.name %></div>
+      <div class="text-sm text-gray-500 flex items-center gap-2 mt-0.5 flex-wrap">
+        <span><%= broker_account.broker_type.humanize %></span>
+        <span class="text-gray-300">•</span>
+        <%= status_badge(broker_account.status) %>
+        <% if broker_account.token_expires_at.present? %>
+          <span class="text-gray-400 text-xs">expires <%= broker_account.token_expires_at.strftime("%d %b %H:%M") %></span>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2 flex-shrink-0">
+    <% if broker_account.connected? %>
+      <%= button_to disconnect_broker_account_path(broker_account),
+          method: :delete,
+          class: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors",
+          data: { turbo_confirm: "Disconnect #{broker_account.name}?" } do %>
+        <%= icon_svg("x-mark", size: "w-3.5 h-3.5") %>
+        Disconnect
+      <% end %>
+    <% else %>
+      <%= link_to connect_broker_account_path(broker_account),
+          class: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors" do %>
+        <%= icon_svg("link", size: "w-3.5 h-3.5") %>
+        Connect
+      <% end %>
+    <% end %>
+    <%= link_to edit_broker_account_path(broker_account),
+        class: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors" do %>
+      <%= icon_svg("pencil-square", size: "w-3.5 h-3.5") %>
+      Edit
+    <% end %>
+    <%= button_to broker_account_path(broker_account),
+        method: :delete,
+        class: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 rounded-lg transition-colors",
+        data: { turbo_confirm: "Remove #{broker_account.name}? This cannot be undone." } do %>
+      <%= icon_svg("trash", size: "w-3.5 h-3.5") %>
+      Remove
+    <% end %>
+  </div>
+</div>

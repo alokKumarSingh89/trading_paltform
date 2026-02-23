@@ -1,0 +1,4 @@
+<%= turbo_stream.prepend "watchlist-items-table",
+    partial: "watchlists/watchlist_item_row",
+    locals: { item: @item } %>
+<%= turbo_stream.update "flash-messages", "" %>

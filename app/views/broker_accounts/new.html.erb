@@ -1,0 +1,17 @@
+<% content_for :page_title, "Add Broker Account" %>
+
+<% content_for :breadcrumbs do %>
+  <%= link_to "Broker Accounts", broker_accounts_path, class: "hover:text-gray-700" %>
+  <%= icon_svg("chevron-right", size: "w-3 h-3") %>
+  <span class="text-gray-700">New</span>
+<% end %>
+
+<div class="max-w-lg">
+  <div class="flex items-center gap-3 mb-6">
+    <%= link_to broker_accounts_path, class: "text-gray-400 hover:text-gray-600 transition-colors" do %>
+      <%= icon_svg("arrow-left") %>
+    <% end %>
+  </div>
+
+  <%= render "form", broker_account: @broker_account %>
+</div>

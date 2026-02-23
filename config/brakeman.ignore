@@ -1,0 +1,24 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Redirect",
+      "warning_code": 18,
+      "fingerprint": "7fce6ec63c8395ea1d158f4224a45874d4850ad9aad0abf8cf08379dd22bbb47",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "app/controllers/broker_accounts_controller.rb",
+      "line": 56,
+      "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
+      "code": "redirect_to(BrokerAccount.find(params[:id]).adapter.login_url, :allow_other_host => true)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "BrokerAccountsController",
+        "method": "connect"
+      },
+      "user_input": null,
+      "confidence": "Weak",
+      "note": "Redirect URL is validated against ALLOWED_BROKER_DOMAINS allowlist before use"
+    }
+  ]
+}

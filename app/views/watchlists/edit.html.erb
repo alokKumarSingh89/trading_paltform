@@ -1,0 +1,18 @@
+<% content_for :page_title, "Edit Watchlist" %>
+
+<% content_for :breadcrumbs do %>
+  <%= link_to "Watchlists", watchlists_path, class: "hover:text-gray-700" %>
+  <%= icon_svg("chevron-right", size: "w-3 h-3") %>
+  <%= link_to @watchlist.name, watchlist_path(@watchlist), class: "hover:text-gray-700" %>
+  <%= icon_svg("chevron-right", size: "w-3 h-3") %>
+  <span class="text-gray-700">Edit</span>
+<% end %>
+
+<div class="max-w-lg">
+  <div class="flex items-center gap-3 mb-6">
+    <%= link_to watchlist_path(@watchlist), class: "text-gray-400 hover:text-gray-600 transition-colors" do %>
+      <%= icon_svg("arrow-left") %>
+    <% end %>
+  </div>
+  <%= render "form", watchlist: @watchlist %>
+</div>

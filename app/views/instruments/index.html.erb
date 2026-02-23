@@ -1,0 +1,57 @@
+<% content_for :page_title, "Instruments" %>
+
+<div class="max-w-5xl">
+  <p class="text-sm text-gray-500 mb-6">Browse tradeable symbols across exchanges</p>
+
+  <%# Search and filter bar %>
+  <%= form_with url: instruments_path, method: :get, class: "flex gap-3 mb-6" do |f| %>
+    <%= f.text_field :q, value: params[:q], placeholder: "Search symbol or name...",
+        class: "flex-1 bg-white border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" %>
+    <%= f.select :exchange, [["All Exchanges", ""], "NSE", "BSE", "NFO", "MCX", "CDS"],
+        { selected: params[:exchange] },
+        class: "bg-white border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" %>
+    <%= f.submit "Search",
+        class: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer" %>
+  <% end %>
+
+  <div class="bg-white border border-gray-200 shadow-sm rounded-xl overflow-hidden">
+    <% if @instruments.empty? %>
+      <div class="p-12 text-center">
+        <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+          <%= icon_svg("magnifying-glass", css: "text-gray-400") %>
+        </div>
+        <p class="text-gray-500 text-sm">
+          No instruments found. Run
+          <code class="bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded text-xs font-mono">bin/rails instruments:sync</code>
+          to download instrument data.
+        </p>
+      </div>
+    <% else %>
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-100">
+            <th class="text-left px-5 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Symbol</th>
+            <th class="text-left px-5 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+            <th class="text-left px-5 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Exchange</th>
+            <th class="text-left px-5 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+            <th class="px-5 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @instruments.each do |instrument| %>
+            <tr class="hover:bg-indigo-50/40 transition-colors">
+              <td class="px-5 py-3 font-mono font-medium text-gray-900"><%= instrument.symbol %></td>
+              <td class="px-5 py-3 text-gray-700"><%= instrument.name %></td>
+              <td class="px-5 py-3 text-gray-500"><%= instrument.exchange %></td>
+              <td class="px-5 py-3 text-gray-500 capitalize"><%= instrument.instrument_type %></td>
+              <td class="px-5 py-3 text-right">
+                <%= link_to "Details", instrument_path(instrument),
+                    class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium transition-colors" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </div>
+</div>

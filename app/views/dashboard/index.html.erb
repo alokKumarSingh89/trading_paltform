@@ -1,0 +1,136 @@
+<% content_for :page_title, "Dashboard" %>
+
+<div class="max-w-6xl">
+  <%# Date and market status %>
+  <p class="text-sm text-gray-500 mb-6">
+    <%= Time.current.in_time_zone("Asia/Kolkata").strftime("%A, %d %B %Y") %>
+    <% if MarketHours.open? %>
+      <span class="ml-2 inline-flex items-center gap-1 text-emerald-600">
+        <%= icon_svg("signal", size: "w-3.5 h-3.5") %>
+        Market Open
+      </span>
+    <% else %>
+      <span class="ml-2 text-gray-400">Market Closed</span>
+    <% end %>
+  </p>
+
+  <%# KPI cards %>
+  <div class="grid grid-cols-4 gap-4 mb-6">
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-emerald-500">
+      <div class="flex items-center justify-between mb-3">
+        <div class="p-2 bg-emerald-50 rounded-lg">
+          <%= icon_svg("building-library", css: "text-emerald-600") %>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Connected Brokers</p>
+      <p class="text-2xl font-bold text-gray-900"><%= @connected_accounts.size %> / <%= @broker_accounts.size %></p>
+    </div>
+
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-indigo-500">
+      <div class="flex items-center justify-between mb-3">
+        <div class="p-2 bg-indigo-50 rounded-lg">
+          <%= icon_svg("eye", css: "text-indigo-600") %>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Watchlists</p>
+      <p class="text-2xl font-bold text-gray-900"><%= @watchlists.size %></p>
+    </div>
+
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-amber-500">
+      <div class="flex items-center justify-between mb-3">
+        <div class="p-2 bg-amber-50 rounded-lg">
+          <%= icon_svg("magnifying-glass", css: "text-amber-600") %>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Instruments Tracked</p>
+      <p class="text-2xl font-bold text-gray-900"><%= @watchlists.sum { |w| w.watchlist_items.size } %></p>
+    </div>
+
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-slate-400">
+      <div class="flex items-center justify-between mb-3">
+        <div class="p-2 bg-slate-50 rounded-lg">
+          <%= icon_svg("chart-bar-square", css: "text-slate-400") %>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">P&L Today</p>
+      <p class="text-2xl font-bold text-gray-400">—</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-3 gap-6">
+    <%# Broker accounts panel %>
+    <div class="col-span-1">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-medium text-gray-500 uppercase tracking-wider">Brokers</h2>
+        <%= link_to "Manage", broker_accounts_path, class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
+      </div>
+
+      <div class="space-y-2">
+        <% if @broker_accounts.empty? %>
+          <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-5 text-center">
+            <p class="text-gray-500 text-sm mb-3">No brokers connected</p>
+            <%= link_to "Add Broker", new_broker_account_path,
+                class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
+          </div>
+        <% else %>
+          <% @broker_accounts.each do |account| %>
+            <div class="bg-white border border-gray-200 shadow-sm rounded-xl px-4 py-3 flex items-center justify-between hover:shadow-md transition-shadow">
+              <div class="flex items-center gap-3 min-w-0">
+                <%= broker_avatar(account.broker_type) %>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-gray-900 truncate"><%= account.name %></p>
+                  <p class="text-xs text-gray-500"><%= account.broker_type.humanize %></p>
+                </div>
+              </div>
+              <%= status_badge(account.status) %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Watchlist preview panel %>
+    <div class="col-span-2">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-medium text-gray-500 uppercase tracking-wider">Watchlists</h2>
+        <%= link_to "View All", watchlists_path, class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
+      </div>
+
+      <% if @watchlists.empty? %>
+        <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-10 text-center">
+          <p class="text-gray-500 text-sm mb-3">No watchlists yet</p>
+          <%= link_to "Create Watchlist", new_watchlist_path,
+              class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
+        </div>
+      <% else %>
+        <% @watchlists.first(3).each do |watchlist| %>
+          <div class="bg-white border border-gray-200 shadow-sm rounded-xl mb-3 overflow-hidden hover:shadow-md transition-shadow">
+            <div class="px-4 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+              <%= link_to watchlist.name, watchlist_path(watchlist),
+                  class: "text-sm font-medium text-gray-900 hover:text-indigo-600 transition-colors" %>
+              <span class="text-xs text-gray-400"><%= watchlist.watchlist_items.size %> instruments</span>
+            </div>
+
+            <% items = watchlist.watchlist_items.first(5) %>
+            <% if items.any? %>
+              <div class="divide-y divide-gray-50">
+                <% items.each do |item| %>
+                  <div class="px-4 py-2.5 flex items-center justify-between text-sm"
+                       data-controller="live-quote"
+                       data-live-quote-instrument-id-value="<%= item.instrument_id %>">
+                    <span class="font-mono font-medium text-gray-900"><%= item.instrument.symbol %></span>
+                    <span class="text-gray-400 text-xs"><%= item.instrument.exchange %></span>
+                    <span data-live-quote-target="ltp" class="font-mono tabular-nums text-gray-500">—</span>
+                    <span data-live-quote-target="change" class="text-xs text-gray-400">—</span>
+                  </div>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="px-4 py-3 text-sm text-gray-400">No instruments added</p>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

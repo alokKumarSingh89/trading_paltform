@@ -6,3 +6,6 @@ import { application } from "./application"
 
 import HelloController from "./hello_controller"
 application.register("hello", HelloController)
+
+import LiveQuoteController from "./live_quote_controller"
+application.register("live-quote", LiveQuoteController)

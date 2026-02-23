@@ -14,45 +14,108 @@
     <%= status_badge(@broker_account.status) %>
   </div>
 
+  <%# ── Credentials card ── %>
   <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-6 mb-4">
+    <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">Account Details</h2>
     <dl class="grid grid-cols-2 gap-x-6 gap-y-4">
       <div>
         <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Broker</dt>
-        <dd class="text-gray-900"><%= @broker_account.broker_type.humanize %></dd>
+        <dd class="text-gray-900 font-medium"><%= @broker_account.broker_type.humanize %></dd>
       </div>
       <div>
         <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Status</dt>
         <dd><%= status_badge(@broker_account.status) %></dd>
       </div>
-      <div>
-        <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">API Key</dt>
-        <dd class="text-gray-900 font-mono text-sm"><%= @broker_account.api_key&.first(8)&.concat("...") || "Not set" %></dd>
-      </div>
+
+      <% if @broker_account.broker_dhan? %>
+        <%# Dhan: show Client ID %>
+        <div>
+          <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Client ID</dt>
+          <dd class="text-gray-900 font-mono text-sm">
+            <%= @broker_account.dhan_client_id.presence || "Not set" %>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Access Token</dt>
+          <dd class="text-gray-500 font-mono text-sm">
+            <%= @broker_account.access_token.present? ? "••••••••••••" : "Not set" %>
+          </dd>
+        </div>
+      <% else %>
+        <%# OAuth brokers: show API key preview %>
+        <div>
+          <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">API Key</dt>
+          <dd class="text-gray-900 font-mono text-sm">
+            <%= @broker_account.api_key&.then { |k| "#{k.first(8)}…" } || "Not set" %>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">API Secret</dt>
+          <dd class="text-gray-500 font-mono text-sm">
+            <%= @broker_account.api_secret.present? ? "••••••••••••" : "Not set" %>
+          </dd>
+        </div>
+      <% end %>
+
       <div>
         <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Token Expires</dt>
-        <dd class="text-gray-900"><%= @broker_account.token_expires_at&.strftime("%d %b %Y %H:%M") || "—" %></dd>
+        <dd class="text-gray-900 text-sm">
+          <%= @broker_account.token_expires_at&.strftime("%d %b %Y %H:%M") || "—" %>
+        </dd>
       </div>
       <div>
         <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Last Synced</dt>
-        <dd class="text-gray-900"><%= @broker_account.last_synced_at&.strftime("%d %b %Y %H:%M") || "Never" %></dd>
+        <dd class="text-gray-900 text-sm">
+          <%= @broker_account.last_synced_at&.strftime("%d %b %Y %H:%M") || "Never" %>
+        </dd>
       </div>
     </dl>
   </div>
 
-  <div class="flex gap-3">
+  <%# Dhan token refresh reminder %>
+  <% if @broker_account.broker_dhan? && @broker_account.connected? && @broker_account.token_expires_at %>
+    <% expires_in = ((@broker_account.token_expires_at - Time.current) / 3600).round %>
+    <div class="mb-4 rounded-lg <%= expires_in < 4 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-sky-50 border-sky-200 text-sky-800' %> border px-4 py-3 text-sm">
+      <% if expires_in < 4 %>
+        ⚠ Token expires in ~<%= expires_in %>h. Regenerate at web.dhan.co and click Edit to paste the new token.
+      <% else %>
+        Token valid for ~<%= expires_in %> more hours. Regenerate daily from web.dhan.co.
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# Actions %>
+  <div class="flex flex-wrap gap-3">
     <% if @broker_account.connected? %>
-      <%= button_to "Refresh Token", refresh_token_broker_account_path(@broker_account),
-          method: :post,
-          class: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" %>
+      <% unless @broker_account.adapter.requires_oauth? %>
+        <%# Dhan: re-paste token via Edit %>
+        <%= link_to "Update Token", edit_broker_account_path(@broker_account),
+            class: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" %>
+      <% else %>
+        <%= button_to "Refresh Token", refresh_token_broker_account_path(@broker_account),
+            method: :post,
+            class: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" %>
+      <% end %>
       <%= button_to "Disconnect", disconnect_broker_account_path(@broker_account),
           method: :delete,
           class: "px-4 py-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors",
           data: { turbo_confirm: "Disconnect #{@broker_account.name}?" } %>
     <% else %>
-      <%= link_to "Connect Now", connect_broker_account_path(@broker_account),
-          class: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" %>
+      <% if @broker_account.adapter.requires_oauth? %>
+        <%= link_to "Connect via OAuth", connect_broker_account_path(@broker_account),
+            class: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" %>
+      <% else %>
+        <%# Dhan: connect button validates stored token %>
+        <%= button_to "Verify & Connect", connect_broker_account_path(@broker_account),
+            method: :post,
+            class: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" %>
+      <% end %>
     <% end %>
     <%= link_to "Edit", edit_broker_account_path(@broker_account),
         class: "px-4 py-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors" %>
+    <%= button_to "Delete", broker_account_path(@broker_account),
+        method: :delete,
+        class: "px-4 py-2 text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 text-sm font-medium rounded-lg transition-colors",
+        data: { turbo_confirm: "Delete #{@broker_account.name}? This cannot be undone." } %>
   </div>
 </div>

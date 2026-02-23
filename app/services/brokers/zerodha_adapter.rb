@@ -4,51 +4,88 @@ module Brokers
   class ZerodhaAdapter < BaseAdapter
     BASE_URL   = "https://api.kite.trade"
     LOGIN_URL  = "https://kite.zerodha.com/connect/login"
-    TOKEN_URL  = "https://api.kite.trade/session/token"
+    TOKEN_URL  = "#{BASE_URL}/session/token"
 
+    # Kite Connect v3 exchange codes
     EXCHANGE_MAP = {
-      "NSE" => "NSE", "BSE" => "BSE",
-      "NFO" => "NFO", "BFO" => "BFO",
-      "MCX" => "MCX", "CDS" => "CDS"
+      "NSE" => "NSE",
+      "BSE" => "BSE",
+      "NFO" => "NFO",
+      "BFO" => "BFO",
+      "MCX" => "MCX",
+      "CDS" => "CDS",
+      "BCD" => "BCD"
     }.freeze
+
+    ORDER_TYPE_MAP = {
+      "market" => "MARKET",
+      "limit"  => "LIMIT",
+      "sl"     => "SL",
+      "sl_m"   => "SL-M"
+    }.freeze
+
+    PRODUCT_MAP = {
+      "mis"        => "MIS",
+      "cnc"        => "CNC",
+      "nrml"       => "NRML",
+      "intraday"   => "MIS",
+      "positional" => "CNC"
+    }.freeze
+
+    VARIETY_MAP = {
+      "regular" => "regular",
+      "amo"     => "amo",
+      "co"      => "co",
+      "iceberg" => "iceberg"
+    }.freeze
+
+    def requires_oauth?
+      true
+    end
 
     # -----------------------------------------------------------------------
     # Authentication
     # -----------------------------------------------------------------------
 
+    # Step 1: redirect user to this URL to begin login flow.
     def login_url
       "#{LOGIN_URL}?v=3&api_key=#{api_key}"
     end
 
+    # Step 2: after login, Zerodha redirects back with `request_token`.
+    # Exchange it for an access_token (Kite Connect v3 docs §Authentication).
     def exchange_token(params)
-      request_token = params[:request_token]
+      request_token = params[:request_token] || params["request_token"]
       raise AuthError.new("Missing request_token", broker_type: "zerodha") unless request_token
 
       checksum = Digest::SHA256.hexdigest("#{api_key}#{request_token}#{account.api_secret}")
 
+      # Token exchange endpoint does NOT require an Authorization header
       response = connection.post("/session/token") do |req|
         req.headers["X-Kite-Version"] = "3"
-        req.headers["Authorization"] = "token #{api_key}:#{access_token}"
         req.body = {
-          api_key: api_key,
+          api_key:       api_key,
           request_token: request_token,
-          checksum: checksum
+          checksum:      checksum
         }
       end
 
       data = handle_response(response)["data"]
       account.update!(
-        access_token: data["access_token"],
-        refresh_token: data["refresh_token"],
-        token_expires_at: Time.current.end_of_day,
-        status: "connected"
+        access_token:      data["access_token"],
+        refresh_token:     data["refresh_token"],
+        token_expires_at:  Time.current.end_of_day,
+        status:            "connected"
       )
       data
     end
 
+    # Zerodha issues one access_token per trading day; no refresh endpoint exists.
     def refresh_token!
-      # Zerodha tokens are valid for the trading day; no refresh endpoint.
-      raise TokenExpiredError.new("Zerodha tokens expire daily — re-login required", broker_type: "zerodha")
+      raise TokenExpiredError.new(
+        "Zerodha tokens expire daily — re-login required via Connect.",
+        broker_type: "zerodha"
+      )
     end
 
     # -----------------------------------------------------------------------
@@ -85,16 +122,22 @@ module Brokers
     # Trading
     # -----------------------------------------------------------------------
 
+    # place_order params (broker-agnostic):
+    #   :symbol, :exchange, :transaction_type (:buy/:sell),
+    #   :order_type (:market/:limit/:sl/:sl_m), :product (:mis/:cnc/:nrml),
+    #   :quantity, :price, :trigger_price, :variety (optional), :tag (optional)
     def place_order(params)
-      response = authed_post("/orders/#{params[:variety] || 'regular'}", {
+      variety  = VARIETY_MAP.fetch(params[:variety].to_s, "regular")
+      response = authed_post("/orders/#{variety}", {
         tradingsymbol:    params[:symbol],
         exchange:         exchange_code(params[:exchange]),
         transaction_type: params[:transaction_type].to_s.upcase,
         order_type:       map_order_type(params[:order_type]),
         product:          map_product(params[:product]),
-        quantity:         params[:quantity],
-        price:            params[:price] || 0,
-        trigger_price:    params[:trigger_price] || 0,
+        quantity:         params[:quantity].to_i,
+        price:            params[:price].to_f,
+        trigger_price:    params[:trigger_price].to_f,
+        validity:         params[:validity] || "DAY",
         tag:              params[:tag] || "tp"
       })
       data = handle_response(response)
@@ -102,7 +145,13 @@ module Brokers
     end
 
     def modify_order(broker_order_id, params)
-      response = authed_put("/orders/regular/#{broker_order_id}", params)
+      response = authed_put("/orders/regular/#{broker_order_id}", {
+        order_type:    map_order_type(params[:order_type]),
+        quantity:      params[:quantity],
+        price:         params[:price],
+        trigger_price: params[:trigger_price],
+        validity:      params[:validity] || "DAY"
+      }.compact)
       handle_response(response).dig("data", "order_id")
     end
 
@@ -165,39 +214,38 @@ module Brokers
       BASE_URL
     end
 
+    def kite_headers
+      {
+        "X-Kite-Version" => "3",
+        "Authorization"  => "token #{api_key}:#{access_token}"
+      }
+    end
+
     def authed_get(path)
-      connection.get(path) do |req|
-        req.headers["X-Kite-Version"] = "3"
-        req.headers["Authorization"] = "token #{api_key}:#{access_token}"
-      end
+      connection.get(path) { |req| req.headers.merge!(kite_headers) }
     end
 
     def authed_post(path, body = {})
       connection.post(path) do |req|
-        req.headers["X-Kite-Version"] = "3"
-        req.headers["Authorization"] = "token #{api_key}:#{access_token}"
+        req.headers.merge!(kite_headers)
         req.body = body
       end
     end
 
     def authed_put(path, body = {})
       connection.put(path) do |req|
-        req.headers["X-Kite-Version"] = "3"
-        req.headers["Authorization"] = "token #{api_key}:#{access_token}"
+        req.headers.merge!(kite_headers)
         req.body = body
       end
     end
 
     def authed_delete(path)
-      connection.delete(path) do |req|
-        req.headers["X-Kite-Version"] = "3"
-        req.headers["Authorization"] = "token #{api_key}:#{access_token}"
-      end
+      connection.delete(path) { |req| req.headers.merge!(kite_headers) }
     end
 
     def parse_quote(raw)
       {
-        ltp:            raw.dig("last_price")&.to_f,
+        ltp:            raw["last_price"]&.to_f,
         open:           raw.dig("ohlc", "open")&.to_f,
         high:           raw.dig("ohlc", "high")&.to_f,
         low:            raw.dig("ohlc", "low")&.to_f,
@@ -209,16 +257,16 @@ module Brokers
 
     def parse_position(raw)
       {
-        symbol:          raw["tradingsymbol"],
-        exchange:        raw["exchange"],
-        product:         raw["product"],
-        quantity:        raw["quantity"]&.to_i,
-        average_price:   raw["average_price"]&.to_f,
-        last_price:      raw["last_price"]&.to_f,
-        pnl:             raw["pnl"]&.to_f,
-        realised_pnl:    raw["realised"]&.to_f,
-        unrealised_pnl:  raw["unrealised"]&.to_f,
-        broker_token:    raw["instrument_token"]&.to_s
+        symbol:         raw["tradingsymbol"],
+        exchange:       raw["exchange"],
+        product:        raw["product"],
+        quantity:       raw["quantity"]&.to_i,
+        average_price:  raw["average_price"]&.to_f,
+        last_price:     raw["last_price"]&.to_f,
+        pnl:            raw["pnl"]&.to_f,
+        realised_pnl:   raw["realised"]&.to_f,
+        unrealised_pnl: raw["unrealised"]&.to_f,
+        broker_token:   raw["instrument_token"]&.to_s
       }
     end
 
@@ -236,44 +284,39 @@ module Brokers
 
     def parse_order(raw)
       {
-        broker_order_id:   raw["order_id"],
-        symbol:            raw["tradingsymbol"],
-        exchange:          raw["exchange"],
-        transaction_type:  raw["transaction_type"]&.downcase,
-        order_type:        raw["order_type"]&.downcase,
-        product:           raw["product"]&.downcase,
-        quantity:          raw["quantity"]&.to_i,
-        filled_quantity:   raw["filled_quantity"]&.to_i,
-        price:             raw["price"]&.to_f,
-        average_price:     raw["average_price"]&.to_f,
-        trigger_price:     raw["trigger_price"]&.to_f,
-        status:            raw["status"]&.downcase,
-        status_message:    raw["status_message"],
-        placed_at:         raw["order_timestamp"]
+        broker_order_id:  raw["order_id"],
+        symbol:           raw["tradingsymbol"],
+        exchange:         raw["exchange"],
+        transaction_type: raw["transaction_type"]&.downcase,
+        order_type:       raw["order_type"]&.downcase,
+        product:          raw["product"]&.downcase,
+        quantity:         raw["quantity"]&.to_i,
+        filled_quantity:  raw["filled_quantity"]&.to_i,
+        price:            raw["price"]&.to_f,
+        average_price:    raw["average_price"]&.to_f,
+        trigger_price:    raw["trigger_price"]&.to_f,
+        status:           raw["status"]&.downcase,
+        status_message:   raw["status_message"],
+        placed_at:        raw["order_timestamp"]
       }
     end
 
     def map_interval(interval)
       {
-        "1m" => "minute", "minute" => "minute",
-        "5m" => "5minute", "5minute" => "5minute",
+        "1m" => "minute",    "minute"   => "minute",
+        "5m" => "5minute",   "5minute"  => "5minute",
         "15m" => "15minute", "15minute" => "15minute",
-        "60m" => "60minute", "hour" => "60minute",
-        "1d" => "day", "day" => "day"
+        "60m" => "60minute", "hour"     => "60minute",
+        "1d" => "day",       "day"      => "day"
       }.fetch(interval.to_s, "day")
     end
 
     def map_order_type(order_type)
-      {
-        "market" => "MARKET", "limit" => "LIMIT",
-        "sl" => "SL", "sl_m" => "SL-M"
-      }.fetch(order_type.to_s, "MARKET")
+      ORDER_TYPE_MAP.fetch(order_type.to_s.downcase, "MARKET")
     end
 
     def map_product(product)
-      {
-        "mis" => "MIS", "cnf" => "CNC", "nrml" => "NRML"
-      }.fetch(product.to_s, "MIS")
+      PRODUCT_MAP.fetch(product.to_s.downcase, "MIS")
     end
   end
 end

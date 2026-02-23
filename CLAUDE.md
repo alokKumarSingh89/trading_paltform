@@ -88,3 +88,41 @@ Four jobs run on PRs and pushes to `main`:
 2. `lint` — RuboCop (with caching)
 3. `test` — MiniTest with Postgres service container
 4. `system-test` — Capybara/Selenium (uploads screenshots as artifacts on failure)
+
+## Broker Adapter API References
+
+Each broker has a concrete adapter in `app/services/brokers/`. Always consult the official docs before modifying an adapter.
+
+| Broker | Adapter file | Official API docs |
+|--------|-------------|-------------------|
+| Zerodha | `zerodha_adapter.rb` | https://kite.trade/docs/connect/v3/ |
+| Dhan | `dhan_adapter.rb` | https://dhanhq.co/docs/v2/ |
+| Upstox | `upstox_adapter.rb` | https://upstox.com/developer/api-documentation/ |
+| Angel One | `angel_one_adapter.rb` | https://smartapi.angelbroking.com/docs |
+| Fyers | `fyers_adapter.rb` | https://myapi.fyers.in/docs/ |
+
+### Key adapter notes
+
+**Zerodha (Kite Connect v3)**
+- Auth: OAuth flow — `api_key` + `api_secret` → SHA-256 checksum → POST `/session/token` → `access_token`
+- `access_token` valid for one trading day only; no refresh endpoint — user must re-login daily
+- Auth header: `Authorization: token {api_key}:{access_token}` + `X-Kite-Version: 3`
+- Place order: `POST /orders/{variety}` (`variety` = `regular` | `amo` | `co` | `iceberg`)
+- Order types: `MARKET`, `LIMIT`, `SL`, `SL-M` — Product types: `MIS`, `CNC`, `NRML`
+- Exchange codes: `NSE`, `BSE`, `NFO`, `BFO`, `MCX`, `CDS`, `BCD`
+
+**Dhan (HQ v2)**
+- Auth: **No OAuth** — user generates a 24-hour JWT from web.dhan.co → My Profile → Access DhanHQ APIs and pastes it into the account form
+- Credentials stored: `access_token` (encrypted) + `extra_credentials["client_id"]`
+- Auth headers: `access-token: {token}` + `dhanClientId: {client_id}`
+- Place order: `POST /orders` — `requires_oauth?` returns `false`; `connect!` just validates and marks status connected
+- Order types: `MARKET`, `LIMIT`, `STOP_LOSS`, `STOP_LOSS_MARKET`
+- Product types: `INTRADAY`, `CNC`, `MARGIN`
+- Exchange segments: `NSE_EQ`, `BSE_EQ`, `NSE_FNO`, `BSE_FNO`, `NSE_CURRENCY`, `BSE_CURRENCY`, `MCX_COMM`
+
+### Broker form dynamic fields
+
+The `broker-account-form` Stimulus controller (`broker_account_form_controller.js`) shows different credential fields per broker:
+- **OAuth brokers** (Zerodha, Upstox, Angel One, Fyers): API Key + API Secret fields
+- **Direct token brokers** (Dhan): Client ID + Access Token fields
+- `requires_oauth?` on `BaseAdapter` (default `true`) drives the connect flow in `BrokerAccountsController#connect`

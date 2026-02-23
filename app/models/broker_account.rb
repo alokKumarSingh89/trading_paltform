@@ -18,6 +18,11 @@ class BrokerAccount < ApplicationRecord
     Brokers::AdapterFactory.for(self)
   end
 
+  # Dhan stores client_id in the extra_credentials JSONB column
+  def dhan_client_id
+    extra_credentials["client_id"]
+  end
+
   def connected?
     status == "connected" && token_valid?
   end

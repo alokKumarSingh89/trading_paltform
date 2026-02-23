@@ -1,7 +1,9 @@
-<%= form_with model: broker_account, class: "space-y-5" do |f| %>
+<%= form_with model: broker_account, class: "space-y-5",
+    data: { controller: "broker-account-form" } do |f| %>
+
   <% if broker_account.errors.any? %>
-    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
-      <ul class="text-sm text-red-700 space-y-1">
+    <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+      <ul class="text-sm text-red-700 space-y-1 list-disc list-inside">
         <% broker_account.errors.full_messages.each do |msg| %>
           <li><%= msg %></li>
         <% end %>
@@ -9,38 +11,93 @@
     </div>
   <% end %>
 
-  <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-6 space-y-4">
+  <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-6 space-y-5">
+
+    <%# ── Account Name ── %>
     <div>
       <%= f.label :name, "Account Name", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-      <%= f.text_field :name, placeholder: "e.g. My Zerodha Account",
+      <%= f.text_field :name,
+          placeholder: "e.g. My Zerodha Account",
+          required: true,
           class: "w-full bg-white border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" %>
     </div>
 
+    <%# ── Broker Type ── %>
     <div>
       <%= f.label :broker_type, "Broker", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
       <%= f.select :broker_type,
-          BrokerAccount::BROKER_TYPES.map { |t| [t.humanize, t] },
-          { include_blank: "Select Broker..." },
-          class: "w-full bg-white border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" %>
+          [
+            ["Zerodha (Kite Connect v3)",     "zerodha"],
+            ["Upstox",                         "upstox"],
+            ["Angel One (SmartAPI)",            "angel_one"],
+            ["Fyers API",                       "fyers"],
+            ["Dhan HQ v2",                      "dhan"]
+          ],
+          { include_blank: "— Select Broker —" },
+          class: "w-full bg-white border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500",
+          data: { action: "change->broker-account-form#brokerChanged",
+                  "broker-account-form-target": "brokerSelect" } %>
     </div>
 
-    <div>
+    <%# ── API doc hint ── %>
+    <div data-broker-account-form-target="hintBox"
+         class="hidden rounded-lg bg-sky-50 border border-sky-200 px-4 py-3 text-sm text-sky-800 leading-relaxed">
+    </div>
+
+    <%# ─────────────────────────────────────────────────
+        OAuth brokers: Zerodha / Upstox / Angel One / Fyers
+        ───────────────────────────────────────────────── %>
+
+    <div data-broker-account-form-target="apiKeyField">
       <%= f.label :api_key, "API Key", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-      <%= f.text_field :api_key, placeholder: "Your broker API key",
+      <%= f.text_field :api_key,
+          placeholder: "Your broker API key",
+          autocomplete: "off",
           class: "w-full bg-white border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" %>
+      <p class="mt-1 text-xs text-gray-400">Publicly shareable key used to identify your app.</p>
     </div>
 
-    <div>
+    <div data-broker-account-form-target="apiSecretField">
       <%= f.label :api_secret, "API Secret", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-      <%= f.password_field :api_secret, placeholder: "Your broker API secret",
+      <%= f.password_field :api_secret,
+          placeholder: "Your broker API secret",
+          autocomplete: "off",
           class: "w-full bg-white border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" %>
+      <p class="mt-1 text-xs text-gray-400">Keep this private — stored encrypted at rest.</p>
+    </div>
+
+    <%# ─────────────────────────────────────────────────
+        Dhan: Client ID + Access Token (direct paste)
+        ───────────────────────────────────────────────── %>
+
+    <div data-broker-account-form-target="clientIdField">
+      <label class="block text-sm font-medium text-gray-700 mb-1.5">Client ID</label>
+      <input type="text"
+             name="broker_account[extra_credentials][client_id]"
+             value="<%= broker_account.extra_credentials["client_id"] %>"
+             placeholder="Your Dhan client ID"
+             autocomplete="off"
+             class="w-full bg-white border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+      <p class="mt-1 text-xs text-gray-400">Found in your Dhan app under My Profile.</p>
+    </div>
+
+    <div data-broker-account-form-target="accessTokenField">
+      <%= f.label :access_token, "Access Token", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+      <%= f.password_field :access_token,
+          placeholder: "Paste your 24-hour access token",
+          autocomplete: "off",
+          class: "w-full bg-white border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" %>
+      <p class="mt-1 text-xs text-gray-400">
+        Generated at web.dhan.co → My Profile → Access DhanHQ APIs. Valid for 24 hours.
+      </p>
     </div>
   </div>
 
   <div class="flex gap-3">
     <%= f.submit broker_account.persisted? ? "Update Account" : "Create Account",
         class: "px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer" %>
-    <%= link_to "Cancel", broker_account.persisted? ? broker_account_path(broker_account) : broker_accounts_path,
+    <%= link_to "Cancel",
+        broker_account.persisted? ? broker_account_path(broker_account) : broker_accounts_path,
         class: "px-4 py-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors" %>
   </div>
 <% end %>

@@ -12,6 +12,12 @@ module Brokers
     # Authentication
     # -----------------------------------------------------------------------
 
+    # Returns true if this broker requires an OAuth browser redirect to connect.
+    # Override to false for brokers that use direct token entry (e.g. Dhan).
+    def requires_oauth?
+      true
+    end
+
     # Returns the URL the user should visit to begin the OAuth / login flow.
     def login_url
       raise NotImplementedError, "#{self.class}#login_url not implemented"

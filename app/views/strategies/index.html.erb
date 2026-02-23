@@ -1,0 +1,28 @@
+<% content_for :page_title, "Strategies" %>
+
+<% content_for :header_actions do %>
+  <%= link_to new_strategy_path, class: "inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" do %>
+    <%= icon_svg("plus-circle", size: "w-4 h-4") %>
+    New Strategy
+  <% end %>
+<% end %>
+
+<div class="max-w-4xl">
+  <% if @strategies.empty? %>
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-16 text-center">
+      <div class="w-14 h-14 bg-violet-50 rounded-xl flex items-center justify-center mx-auto mb-4">
+        <%= icon_svg("bolt", size: "w-7 h-7", css: "text-violet-600") %>
+      </div>
+      <h3 class="text-base font-semibold text-gray-900 mb-1">No strategies yet</h3>
+      <p class="text-sm text-gray-500 mb-5">Create your first trading strategy to get started.</p>
+      <%= link_to "Create Strategy", new_strategy_path,
+          class: "inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors" %>
+    </div>
+  <% else %>
+    <div class="space-y-3">
+      <% @strategies.each do |strategy| %>
+        <%= render "strategy", strategy: strategy %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

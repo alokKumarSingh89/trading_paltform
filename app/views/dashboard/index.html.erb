@@ -46,14 +46,14 @@
       <p class="text-2xl font-bold text-gray-900"><%= @watchlists.sum { |w| w.watchlist_items.size } %></p>
     </div>
 
-    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-slate-400">
+    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-violet-500">
       <div class="flex items-center justify-between mb-3">
-        <div class="p-2 bg-slate-50 rounded-lg">
-          <%= icon_svg("chart-bar-square", css: "text-slate-400") %>
+        <div class="p-2 bg-violet-50 rounded-lg">
+          <%= icon_svg("bolt", css: "text-violet-600") %>
         </div>
       </div>
-      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">P&L Today</p>
-      <p class="text-2xl font-bold text-gray-400">—</p>
+      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Active Strategies</p>
+      <p class="text-2xl font-bold text-gray-900"><%= @strategies.count(&:active?) %> / <%= @strategies.size %></p>
     </div>
   </div>
 
@@ -132,5 +132,63 @@
         <% end %>
       <% end %>
     </div>
+  </div>
+
+  <%# Strategies panel %>
+  <div class="col-span-3 mt-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-xs font-medium text-gray-500 uppercase tracking-wider">Strategies</h2>
+      <div class="flex items-center gap-3">
+        <%= link_to "View All", strategies_path, class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
+        <%= link_to "New Strategy", new_strategy_path, class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
+      </div>
+    </div>
+
+    <% if @strategies.empty? %>
+      <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-10 text-center">
+        <div class="w-12 h-12 bg-violet-50 rounded-xl flex items-center justify-center mx-auto mb-3">
+          <%= icon_svg("bolt", size: "w-6 h-6", css: "text-violet-600") %>
+        </div>
+        <p class="text-sm text-gray-500 mb-3">No strategies yet</p>
+        <%= link_to "Create Strategy", new_strategy_path,
+            class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
+      </div>
+    <% else %>
+      <div class="bg-white border border-gray-200 shadow-sm rounded-xl divide-y divide-gray-100 overflow-hidden">
+        <% @strategies.first(5).each do |strategy| %>
+          <%
+            type_css = case strategy.strategy_type
+                       when "algo"   then "bg-violet-50 text-violet-700 border-violet-100"
+                       when "paper"  then "bg-amber-50 text-amber-700 border-amber-100"
+                       else               "bg-blue-50 text-blue-700 border-blue-100"
+                       end
+          %>
+          <div class="px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3 min-w-0">
+              <%= link_to strategy.name, strategy_path(strategy),
+                  class: "text-sm font-medium text-gray-900 hover:text-indigo-600 transition-colors truncate" %>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border flex-shrink-0 <%= type_css %>">
+                <%= strategy.strategy_type.capitalize %>
+              </span>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <% if strategy.active? %>
+                <span class="inline-flex items-center gap-1 text-xs text-emerald-600">
+                  <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                  Active
+                </span>
+              <% else %>
+                <span class="text-xs text-gray-400">Inactive</span>
+              <% end %>
+              <%= button_to toggle_active_strategy_path(strategy),
+                  method: :patch,
+                  class: "text-xs px-2.5 py-1 rounded-lg border transition-colors #{strategy.active? ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'}" do %>
+                <%= strategy.active? ? "Deactivate" : "Activate" %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 </div>

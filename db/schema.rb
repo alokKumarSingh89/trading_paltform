@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_22_233325) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_23_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -50,6 +50,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_22_233325) do
     t.index ["exchange"], name: "index_instruments_on_exchange"
     t.index ["instrument_type"], name: "index_instruments_on_instrument_type"
     t.index ["symbol", "exchange"], name: "index_instruments_on_symbol_and_exchange", unique: true
+  end
+
+  create_table "strategies", force: :cascade do |t|
+    t.boolean "active", default: false, null: false
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.jsonb "entry_conditions", default: {}, null: false
+    t.jsonb "exit_conditions", default: {}, null: false
+    t.string "name", null: false
+    t.jsonb "risk_params", default: {}, null: false
+    t.string "strategy_type", default: "manual", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active"], name: "index_strategies_on_active"
+    t.index ["name"], name: "index_strategies_on_name"
+    t.index ["strategy_type"], name: "index_strategies_on_strategy_type"
   end
 
   create_table "watchlist_items", force: :cascade do |t|

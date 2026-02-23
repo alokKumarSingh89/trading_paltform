@@ -18,6 +18,10 @@ Rails.application.routes.draw do
 
   resources :instruments, only: [ :index, :show ]
 
+  resources :strategies do
+    member { patch :toggle_active }
+  end
+
   # Health check
   get "up" => "rails/health#show", as: :rails_health_check
 end

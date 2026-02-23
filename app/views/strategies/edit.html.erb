@@ -1,0 +1,20 @@
+<% content_for :page_title, "Edit Strategy" %>
+
+<% content_for :breadcrumbs do %>
+  <%= link_to "Strategies", strategies_path, class: "hover:text-indigo-600 transition-colors" %>
+  <span>/</span>
+  <%= link_to @strategy.name, strategy_path(@strategy), class: "hover:text-indigo-600 transition-colors truncate max-w-xs" %>
+  <span>/</span>
+  <span class="text-gray-700 font-medium">Edit</span>
+<% end %>
+
+<div class="max-w-2xl">
+  <div class="mb-5">
+    <%= link_to strategy_path(@strategy), class: "inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors" do %>
+      <%= icon_svg("arrow-left", size: "w-4 h-4") %>
+      Back to Strategy
+    <% end %>
+  </div>
+
+  <%= render "form", strategy: @strategy %>
+</div>

@@ -1,8 +1,9 @@
-<%= form_with model: strategy, class: "pb-28", data: { controller: "strategy-builder" } do |f| %>
-  <%# Validation errors %>
+<%= form_with model: strategy, data: { controller: "strategy-builder" } do |f| %>
+
+  <%# ── Validation errors ── %>
   <% if strategy.errors.any? %>
-    <div class="mb-6 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-      <p class="text-sm font-medium text-red-800 mb-1">
+    <div class="mb-5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+      <p class="text-sm font-semibold text-red-800 mb-1">
         <%= pluralize(strategy.errors.count, "error") %> prevented this strategy from being saved:
       </p>
       <ul class="list-disc list-inside text-sm text-red-700 space-y-0.5">
@@ -13,267 +14,344 @@
     </div>
   <% end %>
 
-  <%# Hidden fields submitted with the form %>
+  <%# ── Hidden system field ── %>
   <%= f.hidden_field :strategy_type, value: strategy.strategy_type.presence || "manual" %>
 
-  <%# productInput — updated by Intraday/Positional toggle AND submitted as strategy[product_type] %>
-  <input type="hidden"
-         name="strategy[product_type]"
-         value="<%= strategy.product_type.presence || 'intraday' %>"
-         data-strategy-builder-target="productInput">
-
-  <%# Builder state inputs — read-only by Stimulus, not submitted %>
-  <input type="hidden"
-         value="<%= strategy.strategy_legs.first&.segment.presence || 'options' %>"
-         data-strategy-builder-target="segmentInput">
-  <input type="hidden"
-         value="<%= strategy.strategy_legs.first&.option_type.presence || 'call' %>"
-         data-strategy-builder-target="optionTypeInput">
-  <input type="hidden"
-         value="<%= strategy.strategy_legs.first&.action.presence || 'sell' %>"
-         data-strategy-builder-target="actionInput">
-
-  <%# ── Position Builder Panel ── %>
-  <div class="bg-gray-50 border border-gray-200 rounded-2xl p-6 mb-4">
-    <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-5">Position Builder</h2>
-
-    <%# Row 1: Index, Segment, Option Type, Action %>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-
-      <%# Index dropdown %>
-      <div>
-        <label class="block text-xs font-medium text-gray-500 mb-2">Index</label>
-        <select data-strategy-builder-target="indexSelect"
-                class="block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none">
-          <% StrategyLeg::INDICES.each do |idx| %>
-            <option value="<%= idx %>"><%= idx %></option>
-          <% end %>
-        </select>
-      </div>
-
-      <%# Segment Toggle %>
-      <div>
-        <label class="block text-xs font-medium text-gray-500 mb-2">Segment</label>
-        <div class="flex rounded-lg bg-white border border-gray-200 p-0.5 gap-0.5">
-          <button type="button"
-                  data-field="segment" data-value="futures"
-                  data-action="strategy-builder#setField"
-                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
-            Futures
-          </button>
-          <button type="button"
-                  data-field="segment" data-value="options"
-                  data-action="strategy-builder#setField"
-                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
-            Options
-          </button>
-        </div>
-      </div>
-
-      <%# Option Type Toggle — hidden when Futures %>
-      <div data-strategy-builder-target="optionOnlyField">
-        <label class="block text-xs font-medium text-gray-500 mb-2">Option Type</label>
-        <div class="flex rounded-lg bg-white border border-gray-200 p-0.5 gap-0.5">
-          <button type="button"
-                  data-field="option-type" data-value="call"
-                  data-action="strategy-builder#setField"
-                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
-            Call
-          </button>
-          <button type="button"
-                  data-field="option-type" data-value="put"
-                  data-action="strategy-builder#setField"
-                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
-            Put
-          </button>
-        </div>
-      </div>
-
-      <%# Action Toggle %>
-      <div>
-        <label class="block text-xs font-medium text-gray-500 mb-2">Action</label>
-        <div class="flex rounded-lg bg-white border border-gray-200 p-0.5 gap-0.5">
-          <button type="button"
-                  data-field="action" data-value="buy"
-                  data-action="strategy-builder#setField"
-                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
-            Buy
-          </button>
-          <button type="button"
-                  data-field="action" data-value="sell"
-                  data-action="strategy-builder#setField"
-                  class="flex-1 text-xs font-semibold py-1.5 px-2 rounded-md transition-colors bg-white text-gray-600">
-            Sell
-          </button>
-        </div>
-      </div>
+  <%# ── Top bar: Name + Broker + Actions ── %>
+  <div class="flex items-center gap-3 mb-6 pb-6 border-b border-gray-200">
+    <div class="flex-1 min-w-0">
+      <%= f.text_field :name,
+          placeholder: "Strategy Name (e.g. Iron Condor Nifty Weekly)",
+          required: true,
+          class: "block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-base font-semibold text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 transition-colors" %>
     </div>
-
-    <%# Row 2: Strike, Lots, Expiry, Add Position button %>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-
-      <%# Strike dropdown — options only %>
-      <div data-strategy-builder-target="optionOnlyField">
-        <label class="block text-xs font-medium text-gray-500 mb-2">Strike</label>
-        <select data-strategy-builder-target="strikeSelect"
-                class="block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none">
-          <% StrategyLeg::STRIKE_CRITERIA.each do |sc| %>
-            <option value="<%= sc %>"><%= sc %></option>
-          <% end %>
-        </select>
-      </div>
-
-      <%# Total Lots %>
-      <div>
-        <label class="block text-xs font-medium text-gray-500 mb-2">Total Lots</label>
-        <input type="number" min="1" value="1"
-               data-strategy-builder-target="lotsInput"
-               class="block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none">
-      </div>
-
-      <%# Expiry — options only %>
-      <div data-strategy-builder-target="optionOnlyField">
-        <label class="block text-xs font-medium text-gray-500 mb-2">Expiry</label>
-        <select data-strategy-builder-target="expirySelect"
-                class="block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none">
-          <% StrategyLeg::EXPIRY_TYPES.each do |et| %>
-            <option value="<%= et %>"><%= et.capitalize %></option>
-          <% end %>
-        </select>
-      </div>
-
-      <%# Add Position button %>
-      <div class="flex items-end">
-        <button type="button"
-                data-action="strategy-builder#addPosition"
-                class="w-full inline-flex items-center justify-center gap-1.5 bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-          </svg>
-          Add Position
-        </button>
-      </div>
+    <div class="flex-shrink-0 w-44">
+      <%= f.select :broker_account_id,
+          @broker_accounts.map { |b| [b.name, b.id] },
+          { include_blank: "— No broker —" },
+          class: "block w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 transition-colors" %>
     </div>
-  </div>
-
-  <%# ── Legs List ── %>
-  <div data-strategy-builder-target="legsList" class="mb-4 min-h-[3rem]">
-
-    <%# Empty hint (shown when no legs, hidden after first add) %>
-    <p data-strategy-builder-target="emptyHint"
-       class="<%= strategy.strategy_legs.empty? ? '' : 'hidden' %> text-center text-sm text-gray-400 py-8 border-2 border-dashed border-gray-200 rounded-xl">
-      No positions yet — configure one above and click <strong>Add Position</strong>.
-    </p>
-
-    <%# Pre-render existing persisted legs (for edit form) %>
-    <% strategy.strategy_legs.each_with_index do |leg, i| %>
-      <%# Hidden inputs container — Stimulus finds this by data-leg-inputs to mark _destroy %>
-      <div data-leg-inputs="<%= leg.id %>" hidden>
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][id]"              value="<%= leg.id %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][index_name]"      value="<%= leg.index_name %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][segment]"         value="<%= leg.segment %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][option_type]"     value="<%= leg.option_type %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][action]"          value="<%= leg.action %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][strike_criteria]" value="<%= leg.strike_criteria %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][quantity]"        value="<%= leg.quantity %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][expiry_type]"     value="<%= leg.expiry_type %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][leg_order]"       value="<%= leg.leg_order %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][order_type]"      value="<%= leg.order_type.presence || 'MARKET' %>">
-        <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg.id %>][_destroy]"        value="0">
-      </div>
-
-      <%# Visual leg card %>
-      <%
-        is_options   = leg.segment == "options"
-        action_css   = leg.action == "buy" ?
-          "bg-emerald-50 text-emerald-700 border-emerald-200" :
-          "bg-red-50 text-red-700 border-red-200"
-        opt_type_css = leg.option_type == "put" ?
-          "bg-orange-50 text-orange-700 border-orange-200" :
-          "bg-sky-50 text-sky-700 border-sky-200"
-      %>
-      <div data-leg-card data-leg-idx="<%= leg.id %>"
-           class="flex items-center gap-3 bg-white border border-gray-200 rounded-xl px-5 py-3 mb-2 hover:shadow-sm transition-shadow">
-        <span data-leg-label
-              class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-500 text-white text-xs font-bold shrink-0">
-          L<%= i + 1 %>
-        </span>
-        <span class="text-xs text-gray-500 shrink-0">
-          Lots: <strong class="text-gray-900"><%= leg.quantity %></strong>
-        </span>
-        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border <%= action_css %>">
-          <%= leg.action.upcase %>
-        </span>
-        <% if is_options %>
-          <span class="text-sm font-semibold text-gray-700 shrink-0"><%= leg.strike_criteria.presence || "ATM" %></span>
-          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border <%= opt_type_css %>">
-            <%= (leg.option_type || "call").upcase %>
-          </span>
-        <% else %>
-          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200">FUT</span>
-        <% end %>
-        <span class="text-xs text-gray-300">·</span>
-        <span class="text-xs font-semibold text-gray-600 shrink-0"><%= leg.index_name %></span>
-        <span class="text-xs text-gray-300">·</span>
-        <span class="text-xs text-gray-400 shrink-0 capitalize"><%= leg.expiry_type %></span>
-        <button type="button"
-                data-action="strategy-builder#removeLeg"
-                class="ml-auto p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
+    <%= f.submit strategy.persisted? ? "Update Strategy" : "Save Strategy",
+        class: "flex-shrink-0 px-5 py-2.5 bg-[#0d1b3e] hover:bg-[#162850] text-white text-sm font-bold rounded-xl transition-colors shadow-sm cursor-pointer" %>
+    <%= link_to strategy.persisted? ? strategy_path(strategy) : strategies_path,
+        class: "flex-shrink-0 px-4 py-2.5 bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-medium rounded-xl transition-colors" do %>
+      Cancel
     <% end %>
   </div>
 
-  <%# ── Sticky Bottom Bar ── %>
-  <div class="fixed bottom-0 left-64 right-0 bg-white border-t border-gray-200 shadow-lg px-8 py-4 z-40">
-    <div class="flex items-center gap-4">
+  <%# ── Tabs: Time Based / Indicator Based ── %>
+  <%
+    active_tab = strategy.entry_conditions&.dig("tab") || "time_based"
+  %>
+  <input type="hidden"
+         name="strategy[entry_conditions][tab]"
+         value="<%= active_tab %>"
+         data-strategy-builder-target="tabInput">
 
-      <%# Product Type Toggle %>
-      <div class="flex-shrink-0">
-        <div class="flex rounded-lg bg-gray-100 p-0.5 gap-0.5">
-          <button type="button"
-                  data-field="product" data-value="intraday"
-                  data-action="strategy-builder#setField"
-                  class="text-xs font-semibold py-1.5 px-3 rounded-md transition-colors bg-white text-gray-600">
-            Intraday
-          </button>
-          <button type="button"
-                  data-field="product" data-value="positional"
-                  data-action="strategy-builder#setField"
-                  class="text-xs font-semibold py-1.5 px-3 rounded-md transition-colors bg-white text-gray-600">
-            Positional
-          </button>
+  <div class="flex border-b border-gray-200 mb-5 -mx-0">
+    <button type="button"
+            data-action="strategy-builder#switchTab"
+            data-tab="time_based"
+            data-strategy-builder-target="tabBtn"
+            class="px-5 py-3 text-sm font-semibold transition-colors
+                   <%= active_tab == 'time_based' ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-gray-500 border-b-2 border-transparent hover:text-gray-700' %>">
+      Time Based
+    </button>
+    <button type="button"
+            data-action="strategy-builder#switchTab"
+            data-tab="indicator_based"
+            data-strategy-builder-target="tabBtn"
+            class="px-5 py-3 text-sm font-semibold transition-colors
+                   <%= active_tab == 'indicator_based' ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-gray-500 border-b-2 border-transparent hover:text-gray-700' %>">
+      Indicator Based
+    </button>
+  </div>
+
+  <%# ── Time Based Content ── %>
+  <div data-strategy-builder-target="timeBasedContent"
+       class="<%= active_tab == 'time_based' ? '' : 'hidden' %>">
+
+    <%# ── Card 1: Select Instruments ── %>
+    <%
+      selected_index = strategy.entry_conditions&.dig("selected_index").presence
+    %>
+    <div class="bg-white border border-gray-200 rounded-2xl p-5 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
+        <div class="w-5 h-5 bg-indigo-100 rounded-md flex items-center justify-center">
+          <svg class="w-3 h-3 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5"/>
+          </svg>
         </div>
+        Select Instruments
+      </h3>
+
+      <%# Chips row %>
+      <div class="flex flex-wrap gap-2 mb-3 min-h-[2.5rem]"
+           data-strategy-builder-target="instrumentChips">
+        <% if selected_index %>
+          <div class="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2"
+               data-chip-value="<%= selected_index %>">
+            <span class="text-sm font-semibold text-indigo-700"><%= selected_index %></span>
+            <span class="text-[10px] font-bold text-indigo-400 bg-indigo-100 px-1.5 py-0.5 rounded-md">NSE</span>
+            <button type="button"
+                    data-action="strategy-builder#removeInstrument"
+                    class="text-indigo-300 hover:text-indigo-600 transition-colors ml-0.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        <% end %>
       </div>
 
-      <%# Strategy Name %>
-      <div class="flex-1 min-w-0">
-        <%= f.text_field :name,
-            placeholder: "Strategy Name",
-            required: true,
-            class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none" %>
+      <%# Instrument selector %>
+      <div class="flex items-center gap-2">
+        <select data-strategy-builder-target="indexSelect"
+                class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <% StrategyLeg::INDICES.each do |idx| %>
+            <option value="<%= idx %>" <%= selected_index == idx ? "selected" : "" %>><%= idx %></option>
+          <% end %>
+        </select>
+        <button type="button"
+                data-action="strategy-builder#addInstrument"
+                class="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          Add
+        </button>
       </div>
 
-      <%# Broker %>
-      <div class="flex-shrink-0 w-44">
-        <%= f.select :broker_account_id,
-            @broker_accounts.map { |b| [b.name, b.id] },
-            { include_blank: "— No broker —" },
-            class: "block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none" %>
+      <%# Hidden: stores the selected index name %>
+      <input type="hidden"
+             name="strategy[entry_conditions][selected_index]"
+             value="<%= selected_index || '' %>"
+             data-strategy-builder-target="selectedIndexInput">
+    </div>
+
+    <%# ── Card 2: Order Settings ── %>
+    <%
+      saved_product  = strategy.product_type.presence || "intraday"
+      saved_start    = strategy.entry_conditions&.dig("start_time") || "09:15"
+      saved_sq_off   = strategy.entry_conditions&.dig("square_off_time") || "15:15"
+      saved_days_str = strategy.entry_conditions&.dig("days") || "MON,TUE,WED,THU,FRI"
+      saved_days     = saved_days_str.split(",").map(&:strip)
+    %>
+    <div class="bg-white border border-gray-200 rounded-2xl p-5 mb-4">
+      <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
+        <div class="w-5 h-5 bg-emerald-100 rounded-md flex items-center justify-center">
+          <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/>
+          </svg>
+        </div>
+        Order Settings
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+        <%# Product Type: MIS / CNC / BTST %>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Order Type</label>
+          <div class="flex rounded-xl bg-gray-100 p-1 gap-1">
+            <% [["MIS", "intraday"], ["CNC", "positional"], ["BTST", "btst"]].each do |label, val| %>
+              <button type="button"
+                      data-field="product"
+                      data-value="<%= val %>"
+                      data-action="strategy-builder#setField"
+                      class="flex-1 py-2 px-2 rounded-lg text-xs font-bold transition-all
+                             <%= saved_product == val ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700' %>">
+                <%= label %>
+              </button>
+            <% end %>
+          </div>
+          <input type="hidden"
+                 name="strategy[product_type]"
+                 value="<%= saved_product %>"
+                 data-strategy-builder-target="productInput">
+        </div>
+
+        <%# Timing: Start + Square Off %>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Timing</label>
+          <div class="flex gap-2">
+            <div class="flex-1">
+              <p class="text-[10px] font-medium text-gray-400 mb-1">Start Time</p>
+              <input type="time"
+                     name="strategy[entry_conditions][start_time]"
+                     value="<%= saved_start %>"
+                     class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            </div>
+            <div class="flex-1">
+              <p class="text-[10px] font-medium text-gray-400 mb-1">Square Off</p>
+              <input type="time"
+                     name="strategy[entry_conditions][square_off_time]"
+                     value="<%= saved_sq_off %>"
+                     class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            </div>
+          </div>
+        </div>
+
+        <%# Days of week %>
+        <div class="sm:col-span-2">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Trading Days</label>
+            <a href="#"
+               class="text-xs text-indigo-600 hover:text-indigo-700 font-medium inline-flex items-center gap-1">
+              Readymade Templates
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+              </svg>
+            </a>
+          </div>
+
+          <%# Hidden: comma-separated selected days %>
+          <input type="hidden"
+                 name="strategy[entry_conditions][days]"
+                 value="<%= saved_days_str %>"
+                 data-strategy-builder-target="daysInput">
+
+          <div class="flex gap-2">
+            <% %w[MON TUE WED THU FRI].each do |day| %>
+              <% is_active = saved_days.include?(day) %>
+              <button type="button"
+                      data-action="strategy-builder#toggleDay"
+                      data-day="<%= day %>"
+                      data-strategy-builder-target="dayBtn"
+                      class="flex-1 py-2.5 text-xs font-bold rounded-xl transition-all
+                             <%= is_active ? 'bg-[#0d1b3e] text-white shadow-sm' : 'bg-gray-100 text-gray-500 hover:bg-gray-200' %>">
+                <%= day %>
+              </button>
+            <% end %>
+          </div>
+        </div>
+
       </div>
+    </div>
 
-      <%# Submit %>
-      <%= f.submit strategy.persisted? ? "Update Strategy" : "Add Strategy",
-          class: "flex-shrink-0 px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold rounded-lg transition-colors cursor-pointer" %>
+  </div><%# end time_based %>
 
-      <%# Cancel %>
-      <%= link_to strategy.persisted? ? strategy_path(strategy) : strategies_path,
-          class: "flex-shrink-0 px-4 py-2 bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors" do %>
-        Cancel
-      <% end %>
+  <%# ── Indicator Based Content (placeholder) ── %>
+  <div data-strategy-builder-target="indicatorBasedContent"
+       class="<%= active_tab == 'indicator_based' ? '' : 'hidden' %>">
+    <div class="bg-white border border-gray-200 rounded-2xl p-10 mb-4 text-center">
+      <div class="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center mx-auto mb-3">
+        <%= icon_svg("bolt", size: "w-6 h-6", css: "text-indigo-500") %>
+      </div>
+      <p class="text-sm font-medium text-gray-500 mb-1">Indicator-based triggers</p>
+      <p class="text-xs text-gray-400">Coming soon — build strategies driven by RSI, MACD, and more.</p>
     </div>
   </div>
+
+  <%# ── Card 3: Order Legs ── %>
+  <div class="bg-white border border-gray-200 rounded-2xl p-5 mb-4">
+    <h3 class="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
+      <div class="w-5 h-5 bg-amber-100 rounded-md flex items-center justify-center">
+        <svg class="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z"/>
+        </svg>
+      </div>
+      Order Legs
+      <% if strategy.strategy_legs.any? %>
+        <span class="ml-1 px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded-md text-xs font-normal">
+          <%= strategy.strategy_legs.size %>
+        </span>
+      <% end %>
+    </h3>
+
+    <%# Column header hint (hidden when empty) %>
+    <% if strategy.strategy_legs.any? %>
+      <div class="hidden sm:flex items-center gap-2 px-3 mb-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+        <span class="w-[88px] flex-shrink-0">Action</span>
+        <span class="w-[72px] flex-shrink-0">Qty</span>
+        <span class="w-[88px] flex-shrink-0">Type</span>
+        <span class="w-[80px] flex-shrink-0">Expiry</span>
+        <span class="w-[80px] flex-shrink-0">Strike</span>
+        <span class="flex-shrink-0 ml-1">SL% / TP%</span>
+      </div>
+    <% end %>
+
+    <%# Legs list %>
+    <div data-strategy-builder-target="legsList" class="space-y-2">
+
+      <%# Empty hint %>
+      <div data-strategy-builder-target="emptyHint"
+           class="<%= strategy.strategy_legs.any? ? 'hidden' : '' %> text-center py-10 border-2 border-dashed border-gray-200 rounded-xl">
+        <div class="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center mx-auto mb-2">
+          <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+        </div>
+        <p class="text-sm text-gray-400">No legs yet.</p>
+        <p class="text-xs text-gray-300 mt-0.5">Click <strong class="text-gray-400">+ ADD LEG</strong> to start building your strategy.</p>
+      </div>
+
+      <%# Persisted legs (edit form) %>
+      <% strategy.strategy_legs.each do |leg| %>
+        <%= render "strategies/leg_card", leg: leg, leg_index: leg.id.to_s, persisted: true %>
+      <% end %>
+
+    </div>
+
+    <%# ADD LEG button %>
+    <div class="flex justify-end mt-4">
+      <button type="button"
+              data-action="strategy-builder#addLeg"
+              class="inline-flex items-center gap-2 bg-[#0d1b3e] hover:bg-[#162850] text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-colors shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+        </svg>
+        ADD LEG
+      </button>
+    </div>
+  </div>
+
+  <%# ── Advance Features ── %>
+  <details class="bg-white border border-gray-200 rounded-2xl mb-6 group">
+    <summary class="px-5 py-4 flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-gray-700
+                    select-none hover:bg-gray-50/80 rounded-2xl transition-colors list-none">
+      <svg class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+      </svg>
+      Advance Features
+    </summary>
+    <div class="px-5 pb-5 border-t border-gray-100 pt-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Max Daily Loss (₹)</label>
+          <input type="number" step="0.01"
+                 name="strategy[risk_params][max_daily_loss]"
+                 value="<%= strategy.risk_params&.dig('max_daily_loss') %>"
+                 placeholder="e.g. 5000"
+                 class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Max Position Size</label>
+          <input type="number"
+                 name="strategy[risk_params][max_position_size]"
+                 value="<%= strategy.risk_params&.dig('max_position_size') %>"
+                 placeholder="e.g. 10"
+                 class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Description (optional)</label>
+          <%= f.text_area :description,
+              rows: 2,
+              placeholder: "Strategy notes...",
+              class: "w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none" %>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <%# ── Template for new leg cards (cloned by Stimulus) ── %>
+  <%
+    blank_leg = StrategyLeg.new(
+      action: "sell", option_type: "call", quantity: 1,
+      expiry_type: "weekly", strike_criteria: "ATM", segment: "options", index_name: ""
+    )
+  %>
+  <template id="leg-card-template">
+    <%= render "strategies/leg_card", leg: blank_leg, leg_index: "LEG_IDX", persisted: false %>
+  </template>
+
 <% end %>

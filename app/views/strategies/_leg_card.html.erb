@@ -1,0 +1,157 @@
+<%# Locals: leg (StrategyLeg), leg_index (String), persisted (Boolean) %>
+<%
+  leg_action      = leg.action.presence || "sell"
+  leg_option_type = leg.option_type.presence || "call"
+  leg_expiry      = leg.expiry_type.presence || "weekly"
+  leg_strike      = leg.strike_criteria.presence || "ATM"
+  leg_segment     = leg.segment.presence || "options"
+  leg_qty         = leg.quantity.presence || 1
+
+  sell_active = leg_action == "sell"
+  ce_active   = leg_option_type == "call"
+%>
+<div class="leg-card border border-gray-200 rounded-xl p-3 bg-white hover:shadow-sm transition-shadow"
+     data-leg-card
+     data-leg-idx="<%= leg_index %>">
+
+  <%# Hidden: persisted id %>
+  <% if persisted %>
+    <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg_index %>][id]" value="<%= leg_index %>">
+  <% end %>
+
+  <%# Hidden: destroy flag %>
+  <input type="hidden"
+         name="strategy[strategy_legs_attributes][<%= leg_index %>][_destroy]"
+         value="0"
+         data-destroy-input>
+
+  <%# Hidden: system fields %>
+  <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg_index %>][segment]"     value="<%= leg_segment %>" data-leg-segment>
+  <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg_index %>][index_name]"  value="<%= leg.index_name %>" data-leg-index-name>
+  <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg_index %>][order_type]"  value="MARKET">
+  <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg_index %>][product_type]" value="MIS">
+  <input type="hidden" name="strategy[strategy_legs_attributes][<%= leg_index %>][leg_order]"   value="<%= leg.leg_order %>">
+
+  <%# Hidden: action + option_type (toggled by buttons) %>
+  <input type="hidden"
+         name="strategy[strategy_legs_attributes][<%= leg_index %>][action]"
+         value="<%= leg_action %>"
+         data-leg-action-input>
+  <input type="hidden"
+         name="strategy[strategy_legs_attributes][<%= leg_index %>][option_type]"
+         value="<%= leg_option_type %>"
+         data-leg-option-type-input>
+
+  <div class="flex flex-wrap items-center gap-2">
+
+    <%# ── BUY / SELL toggle ── %>
+    <div class="flex rounded-lg overflow-hidden border border-gray-200 flex-shrink-0 text-xs font-bold">
+      <button type="button"
+              data-action="strategy-builder#setLegAction"
+              data-value="sell"
+              class="leg-sell-btn px-3 py-1.5 transition-colors
+                     <%= sell_active ? 'bg-red-500 text-white' : 'bg-white text-gray-400 hover:text-red-400' %>">
+        SELL
+      </button>
+      <button type="button"
+              data-action="strategy-builder#setLegAction"
+              data-value="buy"
+              class="leg-buy-btn px-3 py-1.5 transition-colors border-l border-gray-200
+                     <%= sell_active ? 'bg-white text-gray-400 hover:text-emerald-400' : 'bg-emerald-500 text-white' %>">
+        BUY
+      </button>
+    </div>
+
+    <%# ── Quantity ── %>
+    <div class="flex items-center gap-1.5 flex-shrink-0">
+      <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Qty</span>
+      <input type="number" min="1"
+             name="strategy[strategy_legs_attributes][<%= leg_index %>][quantity]"
+             value="<%= leg_qty %>"
+             class="w-14 text-center text-sm font-semibold border border-gray-200 bg-white rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400">
+    </div>
+
+    <%# ── CE / PE toggle ── %>
+    <div class="flex rounded-lg overflow-hidden border border-gray-200 flex-shrink-0 text-xs font-bold" data-option-type-toggle>
+      <button type="button"
+              data-action="strategy-builder#setOptionType"
+              data-value="call"
+              class="leg-ce-btn px-3 py-1.5 transition-colors
+                     <%= ce_active ? 'bg-blue-500 text-white' : 'bg-white text-gray-400 hover:text-blue-400' %>">
+        CE
+      </button>
+      <button type="button"
+              data-action="strategy-builder#setOptionType"
+              data-value="put"
+              class="leg-pe-btn px-3 py-1.5 transition-colors border-l border-gray-200
+                     <%= ce_active ? 'bg-white text-gray-400 hover:text-orange-400' : 'bg-orange-500 text-white' %>">
+        PE
+      </button>
+    </div>
+
+    <%# ── Expiry ── %>
+    <select name="strategy[strategy_legs_attributes][<%= leg_index %>][expiry_type]"
+            class="text-xs border border-gray-200 bg-white rounded-lg px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 flex-shrink-0">
+      <% StrategyLeg::EXPIRY_TYPES.each do |et| %>
+        <option value="<%= et %>" <%= leg_expiry == et ? "selected" : "" %>><%= et.capitalize %></option>
+      <% end %>
+    </select>
+
+    <%# ── Strike Criteria ── %>
+    <select name="strategy[strategy_legs_attributes][<%= leg_index %>][strike_criteria]"
+            class="text-xs border border-gray-200 bg-white rounded-lg px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 flex-shrink-0">
+      <% StrategyLeg::STRIKE_CRITERIA.each do |sc| %>
+        <option value="<%= sc %>" <%= leg_strike == sc ? "selected" : "" %>><%= sc %></option>
+      <% end %>
+    </select>
+
+    <%# ── Divider ── %>
+    <span class="text-gray-200 select-none flex-shrink-0">|</span>
+
+    <%# ── Stop Loss % ── %>
+    <div class="flex items-center gap-1.5 flex-shrink-0">
+      <span class="text-[10px] font-semibold text-red-400 uppercase tracking-wide">SL%</span>
+      <input type="number" step="0.1" min="0"
+             name="strategy[strategy_legs_attributes][<%= leg_index %>][stop_loss_pct]"
+             value="<%= leg.stop_loss_pct %>"
+             placeholder="--"
+             class="w-14 text-center text-sm border border-gray-200 bg-white rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-300 placeholder-gray-300">
+      <span class="text-[10px] text-gray-300 font-medium">LTP</span>
+    </div>
+
+    <%# ── Divider ── %>
+    <span class="text-gray-200 select-none flex-shrink-0">|</span>
+
+    <%# ── Take Profit % ── %>
+    <div class="flex items-center gap-1.5 flex-shrink-0">
+      <span class="text-[10px] font-semibold text-emerald-500 uppercase tracking-wide">TP%</span>
+      <input type="number" step="0.1" min="0"
+             name="strategy[strategy_legs_attributes][<%= leg_index %>][take_profit_pct]"
+             value="<%= leg.take_profit_pct %>"
+             placeholder="--"
+             class="w-14 text-center text-sm border border-gray-200 bg-white rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-300 placeholder-gray-300">
+      <span class="text-[10px] text-gray-300 font-medium">LTP</span>
+    </div>
+
+    <%# ── Actions: Duplicate + Delete ── %>
+    <div class="flex items-center gap-0.5 ml-auto flex-shrink-0">
+      <button type="button"
+              data-action="strategy-builder#duplicateLeg"
+              title="Duplicate leg"
+              class="p-1.5 text-gray-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"/>
+        </svg>
+      </button>
+      <button type="button"
+              data-action="strategy-builder#removeLeg"
+              title="Delete leg"
+              class="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+        </svg>
+      </button>
+    </div>
+
+  </div>
+</div>

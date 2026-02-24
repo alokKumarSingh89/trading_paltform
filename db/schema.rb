@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_23_000005) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_23_000006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -83,8 +83,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_23_000005) do
     t.string "product_type", default: "MIS", null: false
     t.integer "quantity", default: 1, null: false
     t.string "segment"
+    t.decimal "stop_loss_pct", precision: 5, scale: 2
     t.bigint "strategy_id", null: false
     t.string "strike_criteria"
+    t.decimal "take_profit_pct", precision: 5, scale: 2
     t.decimal "trigger_price", precision: 10, scale: 2
     t.datetime "updated_at", null: false
     t.index ["instrument_id"], name: "index_strategy_legs_on_instrument_id"

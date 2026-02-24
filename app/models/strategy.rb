@@ -1,6 +1,6 @@
 class Strategy < ApplicationRecord
   STRATEGY_TYPES = %w[algo manual paper].freeze
-  PRODUCT_TYPES  = %w[intraday positional].freeze
+  PRODUCT_TYPES  = %w[intraday positional btst].freeze
 
   belongs_to :broker_account, optional: true
   has_many :strategy_legs,   -> { order(:leg_order) }, dependent: :destroy, inverse_of: :strategy

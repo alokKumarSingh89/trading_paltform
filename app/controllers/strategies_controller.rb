@@ -62,10 +62,12 @@ class StrategiesController < ApplicationController
     params.require(:strategy).permit(
       :name, :strategy_type, :description, :active, :broker_account_id, :product_type,
       risk_params: [ :max_position_size, :max_daily_loss ],
+      entry_conditions: [ :start_time, :square_off_time, :tab, :selected_index, :days ],
       strategy_legs_attributes: [
         :id, :instrument_id,
         :index_name, :segment, :option_type, :strike_criteria, :expiry_type,
         :action, :product_type, :quantity, :order_type, :price, :trigger_price,
+        :stop_loss_pct, :take_profit_pct,
         :leg_order, :_destroy
       ]
     )

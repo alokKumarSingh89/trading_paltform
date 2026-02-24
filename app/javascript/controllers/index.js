@@ -13,5 +13,8 @@ application.register("live-quote", LiveQuoteController)
 import BrokerAccountFormController from "./broker_account_form_controller"
 application.register("broker-account-form", BrokerAccountFormController)
 
+import BrokerPickerController from "./broker_picker_controller"
+application.register("broker-picker", BrokerPickerController)
+
 import StrategyBuilderController from "./strategy_builder_controller"
 application.register("strategy-builder", StrategyBuilderController)

@@ -1,194 +1,202 @@
-<% content_for :page_title, "Dashboard" %>
-
-<div class="max-w-6xl">
-  <%# Date and market status %>
-  <p class="text-sm text-gray-500 mb-6">
-    <%= Time.current.in_time_zone("Asia/Kolkata").strftime("%A, %d %B %Y") %>
-    <% if MarketHours.open? %>
-      <span class="ml-2 inline-flex items-center gap-1 text-emerald-600">
-        <%= icon_svg("signal", size: "w-3.5 h-3.5") %>
-        Market Open
-      </span>
-    <% else %>
-      <span class="ml-2 text-gray-400">Market Closed</span>
+<%# ── Right panel: Deployed Strategies ── %>
+<% content_for :right_panel do %>
+  <div class="flex items-center justify-between mb-5">
+    <h2 class="text-sm font-semibold text-gray-900">Deployed Strategies</h2>
+    <%= link_to strategies_path,
+        class: "inline-flex items-center gap-0.5 text-xs text-indigo-600 font-medium hover:text-indigo-700" do %>
+      View All <%= icon_svg("chevron-right", size: "w-3.5 h-3.5") %>
     <% end %>
-  </p>
-
-  <%# KPI cards %>
-  <div class="grid grid-cols-4 gap-4 mb-6">
-    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-emerald-500">
-      <div class="flex items-center justify-between mb-3">
-        <div class="p-2 bg-emerald-50 rounded-lg">
-          <%= icon_svg("building-library", css: "text-emerald-600") %>
-        </div>
-      </div>
-      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Connected Brokers</p>
-      <p class="text-2xl font-bold text-gray-900"><%= @connected_accounts.size %> / <%= @broker_accounts.size %></p>
-    </div>
-
-    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-indigo-500">
-      <div class="flex items-center justify-between mb-3">
-        <div class="p-2 bg-indigo-50 rounded-lg">
-          <%= icon_svg("eye", css: "text-indigo-600") %>
-        </div>
-      </div>
-      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Watchlists</p>
-      <p class="text-2xl font-bold text-gray-900"><%= @watchlists.size %></p>
-    </div>
-
-    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-amber-500">
-      <div class="flex items-center justify-between mb-3">
-        <div class="p-2 bg-amber-50 rounded-lg">
-          <%= icon_svg("magnifying-glass", css: "text-amber-600") %>
-        </div>
-      </div>
-      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Instruments Tracked</p>
-      <p class="text-2xl font-bold text-gray-900"><%= @watchlists.sum { |w| w.watchlist_items.size } %></p>
-    </div>
-
-    <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-4 border-l-4 border-l-violet-500">
-      <div class="flex items-center justify-between mb-3">
-        <div class="p-2 bg-violet-50 rounded-lg">
-          <%= icon_svg("bolt", css: "text-violet-600") %>
-        </div>
-      </div>
-      <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Active Strategies</p>
-      <p class="text-2xl font-bold text-gray-900"><%= @strategies.count(&:active?) %> / <%= @strategies.size %></p>
-    </div>
   </div>
 
-  <div class="grid grid-cols-3 gap-6">
-    <%# Broker accounts panel %>
-    <div class="col-span-1">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-xs font-medium text-gray-500 uppercase tracking-wider">Brokers</h2>
-        <%= link_to "Manage", broker_accounts_path, class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
+  <% active_strategies = @strategies.select(&:active?) %>
+  <% if active_strategies.empty? %>
+    <div class="flex flex-col items-center justify-center py-6 text-center">
+      <%# Illustration %>
+      <div class="mb-4 relative w-32 h-32 flex items-center justify-center">
+        <svg viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-28 h-28 text-gray-200">
+          <rect x="24" y="16" width="80" height="96" rx="6" stroke="currentColor" stroke-width="3" fill="white"/>
+          <rect x="36" y="32" width="56" height="8" rx="3" fill="currentColor" opacity="0.5"/>
+          <rect x="36" y="48" width="40" height="5" rx="2.5" fill="currentColor" opacity="0.3"/>
+          <rect x="36" y="60" width="48" height="5" rx="2.5" fill="currentColor" opacity="0.3"/>
+          <rect x="36" y="72" width="32" height="5" rx="2.5" fill="currentColor" opacity="0.3"/>
+          <circle cx="88" cy="88" r="22" fill="white" stroke="currentColor" stroke-width="3"/>
+          <circle cx="88" cy="88" r="15" fill="currentColor" opacity="0.08"/>
+          <path d="M88 80v16M80 88h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
       </div>
-
-      <div class="space-y-2">
-        <% if @broker_accounts.empty? %>
-          <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-5 text-center">
-            <p class="text-gray-500 text-sm mb-3">No brokers connected</p>
-            <%= link_to "Add Broker", new_broker_account_path,
-                class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
-          </div>
-        <% else %>
-          <% @broker_accounts.each do |account| %>
-            <div class="bg-white border border-gray-200 shadow-sm rounded-xl px-4 py-3 flex items-center justify-between hover:shadow-md transition-shadow">
-              <div class="flex items-center gap-3 min-w-0">
-                <%= broker_avatar(account.broker_type) %>
-                <div class="min-w-0">
-                  <p class="text-sm font-medium text-gray-900 truncate"><%= account.name %></p>
-                  <p class="text-xs text-gray-500"><%= account.broker_type.humanize %></p>
-                </div>
-              </div>
-              <%= status_badge(account.status) %>
-            </div>
-          <% end %>
-        <% end %>
-      </div>
+      <p class="text-sm text-gray-400 mb-4">No Strategy Deployed</p>
+      <%= link_to new_strategy_path,
+          class: "inline-flex items-center gap-1.5 px-4 py-2 text-sm text-indigo-600 font-semibold border-2 border-dashed border-indigo-300 hover:border-indigo-400 hover:bg-indigo-50 rounded-lg transition-colors" do %>
+        + Create Strategy
+      <% end %>
     </div>
-
-    <%# Watchlist preview panel %>
-    <div class="col-span-2">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-xs font-medium text-gray-500 uppercase tracking-wider">Watchlists</h2>
-        <%= link_to "View All", watchlists_path, class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
-      </div>
-
-      <% if @watchlists.empty? %>
-        <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-10 text-center">
-          <p class="text-gray-500 text-sm mb-3">No watchlists yet</p>
-          <%= link_to "Create Watchlist", new_watchlist_path,
-              class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
-        </div>
-      <% else %>
-        <% @watchlists.first(3).each do |watchlist| %>
-          <div class="bg-white border border-gray-200 shadow-sm rounded-xl mb-3 overflow-hidden hover:shadow-md transition-shadow">
-            <div class="px-4 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-              <%= link_to watchlist.name, watchlist_path(watchlist),
-                  class: "text-sm font-medium text-gray-900 hover:text-indigo-600 transition-colors" %>
-              <span class="text-xs text-gray-400"><%= watchlist.watchlist_items.size %> instruments</span>
+  <% else %>
+    <div class="space-y-2">
+      <% active_strategies.each do |strategy| %>
+        <%= link_to strategy_path(strategy), class: "block group" do %>
+          <div class="border border-gray-200 rounded-xl px-4 py-3 hover:shadow-sm hover:border-indigo-200 transition-all">
+            <div class="flex items-center justify-between mb-0.5">
+              <p class="text-sm font-semibold text-gray-900 truncate pr-2 group-hover:text-indigo-700 transition-colors">
+                <%= strategy.name %>
+              </p>
+              <span class="w-2 h-2 bg-emerald-500 rounded-full flex-shrink-0 animate-pulse"></span>
             </div>
-
-            <% items = watchlist.watchlist_items.first(5) %>
-            <% if items.any? %>
-              <div class="divide-y divide-gray-50">
-                <% items.each do |item| %>
-                  <div class="px-4 py-2.5 flex items-center justify-between text-sm"
-                       data-controller="live-quote"
-                       data-live-quote-instrument-id-value="<%= item.instrument_id %>">
-                    <span class="font-mono font-medium text-gray-900"><%= item.instrument.symbol %></span>
-                    <span class="text-gray-400 text-xs"><%= item.instrument.exchange %></span>
-                    <span data-live-quote-target="ltp" class="font-mono tabular-nums text-gray-500">—</span>
-                    <span data-live-quote-target="change" class="text-xs text-gray-400">—</span>
-                  </div>
-                <% end %>
-              </div>
-            <% else %>
-              <p class="px-4 py-3 text-sm text-gray-400">No instruments added</p>
-            <% end %>
+            <p class="text-xs text-gray-400">
+              <%= strategy.strategy_legs.size %> leg(s) · <%= strategy.product_type.capitalize %>
+            </p>
           </div>
         <% end %>
       <% end %>
     </div>
-  </div>
-
-  <%# Strategies panel %>
-  <div class="col-span-3 mt-6">
-    <div class="flex items-center justify-between mb-3">
-      <h2 class="text-xs font-medium text-gray-500 uppercase tracking-wider">Strategies</h2>
-      <div class="flex items-center gap-3">
-        <%= link_to "View All", strategies_path, class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
-        <%= link_to "New Strategy", new_strategy_path, class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
-      </div>
+    <div class="mt-4 pt-4 border-t border-gray-100">
+      <%= link_to new_strategy_path,
+          class: "w-full inline-flex justify-center items-center gap-1.5 px-4 py-2 text-sm text-indigo-600 font-semibold border-2 border-dashed border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50 rounded-lg transition-colors" do %>
+        + Create Strategy
+      <% end %>
     </div>
+  <% end %>
+<% end %>
 
-    <% if @strategies.empty? %>
-      <div class="bg-white border border-gray-200 shadow-sm rounded-xl p-10 text-center">
-        <div class="w-12 h-12 bg-violet-50 rounded-xl flex items-center justify-center mx-auto mb-3">
-          <%= icon_svg("bolt", size: "w-6 h-6", css: "text-violet-600") %>
+<%# ── Hero Card ── %>
+<div class="rounded-2xl overflow-hidden mb-6 relative" style="background: linear-gradient(135deg, #0d1b3e 0%, #1a2d5a 100%);">
+  <%# Decorative circles %>
+  <div class="absolute top-0 right-0 w-64 h-64 rounded-full opacity-5" style="background: radial-gradient(circle, #6366f1 0%, transparent 70%); transform: translate(30%, -30%);"></div>
+  <div class="absolute bottom-0 left-1/2 w-48 h-48 rounded-full opacity-5" style="background: radial-gradient(circle, #3b82f6 0%, transparent 70%);"></div>
+
+  <div class="relative px-7 py-6">
+    <p class="text-white/40 text-xs mb-0.5">
+      <%= Time.current.in_time_zone("Asia/Kolkata").strftime("%A, %d %B %Y") %>
+      <% if MarketHours.open? %>
+        <span class="ml-2 text-emerald-400">● Market Open</span>
+      <% else %>
+        <span class="ml-2 opacity-50">Market Closed</span>
+      <% end %>
+    </p>
+    <h1 class="text-white text-xl font-bold mb-5">Hello Trader,</h1>
+
+    <% if @broker_accounts.empty? %>
+      <%# No broker — book illustration + CTA %>
+      <div class="flex items-end gap-6">
+        <%# Book + hand SVG illustration %>
+        <div class="flex-shrink-0 w-28">
+          <svg viewBox="0 0 112 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="12" width="56" height="68" rx="5" fill="#c2410c"/>
+            <rect x="12" y="16" width="48" height="60" rx="3" fill="#ea580c"/>
+            <rect x="17" y="24" width="38" height="5" rx="2.5" fill="white" opacity="0.7"/>
+            <rect x="17" y="34" width="28" height="3" rx="1.5" fill="white" opacity="0.4"/>
+            <rect x="17" y="41" width="33" height="3" rx="1.5" fill="white" opacity="0.4"/>
+            <rect x="17" y="48" width="22" height="3" rx="1.5" fill="white" opacity="0.4"/>
+            <path d="M64 44 L96 26 L104 60 L72 78 Z" fill="#1d4ed8" opacity="0.85"/>
+            <path d="M66 46 L94 30 L100 60 L72 76 Z" fill="#2563eb"/>
+            <rect x="70" y="38" width="18" height="3" rx="1.5" fill="white" opacity="0.5"/>
+            <rect x="70" y="45" width="14" height="3" rx="1.5" fill="white" opacity="0.35"/>
+            <ellipse cx="40" cy="88" rx="26" ry="7" fill="#c2410c" opacity="0.3"/>
+            <path d="M18 80 Q30 90 40 90 Q50 90 58 82" stroke="#ea580c" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M16 74 Q14 78 18 80" stroke="#fdba74" stroke-width="2" fill="none"/>
+            <path d="M58 76 Q62 78 60 82" stroke="#fdba74" stroke-width="2" fill="none"/>
+          </svg>
         </div>
-        <p class="text-sm text-gray-500 mb-3">No strategies yet</p>
-        <%= link_to "Create Strategy", new_strategy_path,
-            class: "text-xs text-indigo-600 hover:text-indigo-700 font-medium" %>
+        <div class="pb-1">
+          <h3 class="text-white text-lg font-bold leading-tight mb-0.5">Add new Broker</h3>
+          <p class="text-white/50 text-xs mb-3">No brokers added at the moment</p>
+          <%= link_to new_broker_account_path,
+              class: "inline-flex items-center gap-1.5 bg-white text-slate-800 text-sm font-bold px-5 py-2.5 rounded-full hover:bg-white/90 transition-colors shadow" do %>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            + Add Broker
+          <% end %>
+        </div>
       </div>
     <% else %>
-      <div class="bg-white border border-gray-200 shadow-sm rounded-xl divide-y divide-gray-100 overflow-hidden">
-        <% @strategies.first(5).each do |strategy| %>
-          <%
-            type_css = case strategy.strategy_type
-                       when "algo"   then "bg-violet-50 text-violet-700 border-violet-100"
-                       when "paper"  then "bg-amber-50 text-amber-700 border-amber-100"
-                       else               "bg-blue-50 text-blue-700 border-blue-100"
-                       end
-          %>
-          <div class="px-5 py-3.5 flex items-center justify-between">
-            <div class="flex items-center gap-3 min-w-0">
-              <%= link_to strategy.name, strategy_path(strategy),
-                  class: "text-sm font-medium text-gray-900 hover:text-indigo-600 transition-colors truncate" %>
-              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border flex-shrink-0 <%= type_css %>">
-                <%= strategy.strategy_type.capitalize %>
-              </span>
-            </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
-              <% if strategy.active? %>
-                <span class="inline-flex items-center gap-1 text-xs text-emerald-600">
-                  <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
-                  Active
-                </span>
-              <% else %>
-                <span class="text-xs text-gray-400">Inactive</span>
-              <% end %>
-              <%= button_to toggle_active_strategy_path(strategy),
-                  method: :patch,
-                  class: "text-xs px-2.5 py-1 rounded-lg border transition-colors #{strategy.active? ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'}" do %>
-                <%= strategy.active? ? "Deactivate" : "Activate" %>
-              <% end %>
-            </div>
-          </div>
-        <% end %>
+      <%# Brokers connected — chips + add button %>
+      <div>
+        <div class="flex flex-wrap gap-2 mb-3">
+          <% @broker_accounts.first(4).each do |account| %>
+            <%= link_to broker_account_path(account) do %>
+              <div class="flex items-center gap-2 bg-white/10 hover:bg-white/15 transition-colors rounded-xl px-3 py-2 border border-white/10 cursor-pointer">
+                <div class="w-6 h-6 rounded-md bg-white/20 flex items-center justify-center text-white font-bold text-[11px] flex-shrink-0">
+                  <%= account.broker_type.first.upcase %>
+                </div>
+                <div>
+                  <p class="text-white text-xs font-semibold leading-tight"><%= account.name.truncate(16) %></p>
+                  <p class="text-white/40 text-[10px]"><%= account.broker_type.humanize %></p>
+                </div>
+                <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 ml-1 <%= account.connected? ? 'bg-emerald-400' : 'bg-gray-500' %>"></span>
+              </div>
+            <% end %>
+          <% end %>
+          <%= link_to new_broker_account_path,
+              class: "flex items-center gap-1.5 bg-white/10 hover:bg-white/15 transition-colors rounded-xl px-3 py-2 border border-dashed border-white/20 text-white/40 hover:text-white/60 text-xs font-medium" do %>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            Add Broker
+          <% end %>
+        </div>
+        <p class="text-white/30 text-[11px]">
+          <%= @connected_accounts.size %> connected · <%= @broker_accounts.size - @connected_accounts.size %> disconnected
+        </p>
       </div>
     <% end %>
   </div>
 </div>
+
+<%# ── Strategy Templates ── %>
+<div class="flex items-center justify-between mb-4">
+  <h2 class="text-base font-bold text-gray-900">Strategy Templates</h2>
+  <%= link_to strategies_path,
+      class: "inline-flex items-center gap-0.5 text-sm text-indigo-600 font-medium hover:text-indigo-700 transition-colors" do %>
+    View All <%= icon_svg("chevron-right", size: "w-4 h-4") %>
+  <% end %>
+</div>
+
+<% if @strategies.empty? %>
+  <div class="bg-white border border-gray-200 shadow-sm rounded-2xl p-10 text-center">
+    <div class="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center mx-auto mb-3">
+      <%= icon_svg("bolt", size: "w-6 h-6", css: "text-indigo-600") %>
+    </div>
+    <p class="text-sm text-gray-400 mb-3">No strategies yet</p>
+    <%= link_to "Create your first strategy →", new_strategy_path,
+        class: "text-sm text-indigo-600 font-semibold hover:text-indigo-700" %>
+  </div>
+<% else %>
+  <div class="grid grid-cols-2 gap-4 mb-5">
+    <% @strategies.first(4).each do |strategy| %>
+      <div class="bg-white border border-gray-200 rounded-2xl p-5 hover:shadow-md hover:border-indigo-100 transition-all group">
+        <div class="mb-3 min-h-[2.5rem]">
+          <h3 class="text-sm font-bold text-gray-900 leading-snug group-hover:text-indigo-700 transition-colors">
+            <%= strategy.name %>
+          </h3>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
+            <% if strategy.strategy_legs.any? %>
+              <span class="text-[11px] text-gray-400"><%= strategy.strategy_legs.size %> leg(s)</span>
+              <span class="text-gray-200 text-[10px]">·</span>
+            <% end %>
+            <span class="text-[11px] text-gray-400 capitalize"><%= strategy.product_type %></span>
+            <% if strategy.active? %>
+              <span class="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-medium">
+                <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>Active
+              </span>
+            <% end %>
+          </div>
+        </div>
+        <hr class="border-gray-100 mb-3">
+        <%= link_to strategy_path(strategy),
+            class: "w-full inline-flex justify-center items-center gap-1 py-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors" do %>
+          Add to my strategy
+          <%= icon_svg("chevron-right", size: "w-3.5 h-3.5") %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @strategies.size > 4 %>
+    <div class="text-center">
+      <%= link_to strategies_path,
+          class: "inline-flex items-center gap-1 text-sm text-indigo-600 font-medium hover:text-indigo-700 transition-colors" do %>
+        View All <%= icon_svg("chevron-right", size: "w-4 h-4") %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>
